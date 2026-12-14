@@ -1980,9 +1980,9 @@ function dadAgeText(stamp,now=Date.now()){
 function dadAgeCard(o){
  const a=dadJobAge(o);
  const label=a.reason?'In Archive: '+a.reason:a.warning?'Day 5: check the posting or archive it today.':'Day '+a.day+' since this listing was added or checked.';
- const checked='<button type="button" class="js-btn small" data-dad-archive-action="check">Mark checked open</button>';
+ const checked='<button type="button" class="js-btn small" data-dad-archive-action="check">Still accepting applications</button>';
  const other=a.reason?'<button type="button" class="js-btn small" data-dad-archive-action="restore">Restore for review</button>':'<button type="button" class="js-btn small" data-dad-archive-action="archive">Archive now</button>';
- return '<section class="dad-age-card'+(a.warning?' dad-age-warning':'')+'"><strong>'+esc(label)+'</strong><div class="js-row">'+checked+other+'</div><small>Mark checked only after confirming the employer is still accepting applications.</small></section>';
+ return '<section class="dad-age-card'+(a.warning?' dad-age-warning':'')+'"><strong>'+esc(label)+'</strong><div class="js-row">'+checked+other+'</div><small>Use this after checking the posting. It restarts the 5-day archive timer.</small></section>';
 }
 function drawDadArchive(){
  const list=$('#dad-archive-list'),warning=$('#dad-age-warning'), count=$('#dad-archive-count');
@@ -2016,7 +2016,7 @@ document.addEventListener('click',async e=>{
  }
  dadSaveMeta(o.id,m);draw();
  const note=$('#dad-archive-announcement');
- note.textContent=dadArchiveStorageOK?(action==='archive'?'Moved to Archive.':action==='check'?'Marked checked open.':'Restored for review.'):'Changed for this visit only. Browser storage is unavailable.';
+ note.textContent=dadArchiveStorageOK?(action==='archive'?'Moved to Archive.':action==='check'?'Still open. The 5-day timer restarted.':'Restored for review.'):'Changed for this visit only. Browser storage is unavailable.';
 },true);
 const dadFadeControl=$('#dad-age-fade');
 dadFadeControl.checked=dadFade;
