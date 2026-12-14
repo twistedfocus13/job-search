@@ -2840,17 +2840,68 @@ function dadPrepContent(o,step){
   const qs=x.questions?.length?x.questions:[p.ask||'Which decisions does this role own, and which need executive approval?','Which program needs attention first, and what would success look like after 90 days?','What team, budget, and staffing authority come with the role?'];
   return '<p>Pick two or three questions, then prepare one example of your own.</p><ol>'+qs.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ol><p><strong>Practice:</strong> '+esc(x.practice||'Tell a short story about a delivery risk you caught early. What did you do, what changed, and how did you measure it?')+'</p>';
  }
- const body=step==='email'?
-  '<p>Add one real accomplishment. This makes a draft you can edit or copy. Nothing is sent.</p>'+
-  dadPrepField('recipient','Recipient (optional)',f.recipient,'Hiring Team')+dadPrepField('name','Your name (optional)',f.name)+
-  dadPrepField('interest','Why this role (optional)',f.interest,'A specific priority that interests you')+
-  dadPrepField('proof','One relevant achievement',f.proof,'I led ... and the result was ...',true):
-  '<p>Use the posting’s priorities to choose a real example. Build one bullet at a time; leave out any numbers you can’t back up.</p>'+
-  list(x.resumeThemes?.length?x.resumeThemes:[p.owns,p.mandate])+
-  dadPrepField('action','What you did',f.action,'Led a cross-functional rollout',true)+
-  dadPrepField('scope','Scope (optional)',f.scope,'Number of teams, budget, or business units')+
-  dadPrepField('result','Result you can support',f.result,'Reduced delays from ... to ...',true);
- return body+'<div class="js-row"><button type="button" class="js-btn small main" data-dad-prep="generate">'+(step==='email'?'Generate draft':'Build resume bullet')+'</button><button type="button" class="js-btn small" data-dad-prep="copy">Copy</button></div><label>Editable draft<textarea rows="'+(step==='email'?7:3)+'" data-prep-output>'+esc(f.output||'')+'</textarea></label><small>Drafts are not saved or sent by this page.</small>';
+ return dadAiPrepHTML(o,step,f);
+}
+
+const dadEmailIntents={questions:'Ask a few questions',interview:'Arrange an interview',resume:'Send a resume to a confirmed recruiter'};
+function dadOutreachDraft(o,f){
+ const tidy=x=>String(x||'').trim(), proof=tidy(f.proof), name=tidy(f.name)||'[Your name]';
+ const who=tidy(f.recipient)||'Hiring Team', title=o.title||'this role', org=o.company||'your team';
+ const premier=o.prep?.reporting?.startsWith('Head of the Enterprise Performance Management Office');
+ const ref=premier?' (R0008651)':'', evidence=proof?(proof.replace(/[.!?]+$/,'')+'.\n\n'):'';
+ const intent=Object.hasOwn(dadEmailIntents,f.intent||'')?f.intent:'questions';
+ const hello='Hi '+who+',\n\n', sign='\n\nThank you,\n'+name;
+ if(intent==='interview')return 'Subject: Interview availability | '+title+ref+'\n\n'+hello+'Thank you for inviting me to discuss the '+title+' opening at '+org+'. I’m available [option 1, time zone] or [option 2, time zone]. Please let me know what works for your team and whether there’s anything you’d like me to prepare.'+sign;
+ if(intent==='resume')return 'Subject: Requested resume | '+title+ref+'\n\n'+hello+'Thank you for offering to review my resume for the '+title+' opening at '+org+'. I’ve attached it for your review. '+(premier?'I’m also using Premier’s careers portal for the formal application.':'I’m happy to submit through the required application channel.')+'\n\n'+evidence+'Please let me know if a brief conversation would be helpful.'+sign;
+ const ask=premier?'Which enterprise programs would this role take on first, and which decisions can it make without sponsor approval?':'What would you want this person to accomplish in the first 90 days, and which decisions does the role own?';
+ return 'Subject: Question about the '+title+' opening'+ref+'\n\n'+hello+'I’m interested in the '+title+' opening at '+org+'. '+(premier?'I’m particularly interested in how Premier’s EPMO works with Finance to measure what changes after a program launches.':'I’d like to understand the priorities for this role.')+'\n\n'+evidence+ask+' If there’s a recruiter assigned to the opening, I’d appreciate being pointed in the right direction.'+sign;
+}
+function dadAiPrompt(o,step,f){
+ const p=o.prep||{}, evidence=pmoEvidence.get(String(o.id))||{}, title=o.title||'this job', org=o.company||'the employer';
+ const priorities=(p.resumeThemes?.length?p.resumeThemes:[evidence.owns,evidence.mandate]).filter(Boolean).join(' | ');
+ const base='Target job: '+title+' at '+org+'\nPosting: '+(o.url||'Not supplied')+'\nRole priorities: '+(priorities||'Use the supplied posting and flag gaps.')+'\n\n';
+ if(step==='resume')return base+'I will attach or paste my original resume in this chat. Wait for it before revising. Tailor the entire resume to this posting using only facts in my resume or facts I confirm. Preserve names, dates, degrees, employers, titles and numbers. Do not invent experience or copy requirements into claims. Prioritize relevant achievements, keep a simple ATS-friendly structure, and flag gaps outside the resume. Return (1) a clean plain-text resume I can paste into an editor and (2) a short change list showing before, after, and why for meaningful revisions.';
+ const intent=dadEmailIntents[f.intent]||dadEmailIntents.questions;
+ return base+'Draft a concise, professional email for this purpose: '+intent+'. Return the subject and email only. Ask for missing availability or confirmed experience only if essential; otherwise use clear placeholders. Do not invent a recipient, claim an interview invitation that was not received, or claim a resume is attached unless I confirm it. Do not send anything.'+(f.proof?'\nOne confirmed accomplishment: '+f.proof:'');
+}
+function dadResumeDiff(original,revised){
+ const lines=v=>String(v||'').replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,350);
+ const a=lines(original), b=lines(revised), rows=Array.from({length:a.length+1},()=>new Uint16Array(b.length+1));
+ for(let i=a.length-1;i>=0;i--)for(let k=b.length-1;k>=0;k--)rows[i][k]=a[i]===b[k]?1+rows[i+1][k+1]:Math.max(rows[i+1][k],rows[i][k+1]);
+ const out=[];let i=0,k=0;
+ while(i<a.length||k<b.length){
+  if(i<a.length&&k<b.length&&a[i]===b[k]){out.push(['same',b[k]]);i++;k++;}
+  else if(i<a.length&&(k===b.length||rows[i+1][k]>=rows[i][k+1])){out.push(['removed',a[i++]]);}
+  else out.push(['added',b[k++]]);
+ }
+ return out;
+}
+function dadPrintResume(value){
+ const tab=window.open('','_blank');
+ if(!tab)return false;
+ tab.opener=null;
+ const d=tab.document;d.title='Tailored resume';
+ const style=d.createElement('style');style.textContent='@page{margin:.6in}body{color:#111;background:#fff;font:11pt/1.42 Arial,sans-serif;margin:0}article{white-space:pre-wrap;overflow-wrap:break-word}button{margin:0 0 1rem;padding:.6rem;font:inherit}@media print{button{display:none}}';
+ d.head.append(style);const btn=d.createElement('button');btn.textContent='Print / Save as PDF';btn.onclick=()=>tab.print();
+ const paper=d.createElement('article');paper.textContent=value;d.body.append(btn,paper);tab.focus();tab.print();return true;
+}
+function dadAiPrepHTML(o,step,f){
+ const btn=(action,label)=>'<button type="button" class="js-btn small" data-dad-prep="'+action+'">'+esc(label)+'</button>';
+ const ai='<div class="js-row">'+btn('ai-copy','Copy prompt for ChatGPT')+'<a class="js-btn small" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT</a></div>';
+ const box=(id,label,value,rows)=>'<label>'+label+'<textarea rows="'+rows+'" maxlength="30000" '+id+'>'+esc(value||'')+'</textarea></label>';
+ if(step==='resume')return '<p><strong>1. Ask AI to tailor the whole resume.</strong> Copy the role-specific prompt, open ChatGPT, and attach the original resume there. The prompt does not include your resume.</p>'+ai+
+ '<p><strong>2. Compare and edit.</strong> Paste the original and the clean AI revision below. The editor keeps both only while this page is open.</p>'+
+ box('data-prep-field="original"','Original resume text (for comparison)',f.original,6)+box('data-prep-output','Tailored resume (editable)',f.output,9)+
+ '<div class="js-row">'+btn('resume-diff','Highlight changes')+btn('resume-print','Print / Save as PDF')+btn('copy','Copy clean resume')+'</div>'+
+ '<p class="js-sub">The PDF uses the edited version without highlights. Check every claim before using it.</p><div class="dad-resume-diff" data-prep-diff hidden></div>';
+ const isPremier=o.prep?.reporting?.startsWith('Head of the Enterprise Performance Management Office');
+ const contacts=isPremier?'<aside class="dad-outreach-note"><strong>Premier contacts</strong><p>No direct recruiting emails for the leadership team were verified. Use '+dadPrepLink(o.url,'the employer application')+' to submit your resume, or '+dadPrepLink('https://premierinc.com/careers','Premier Careers / Penny')+' for recruiting questions. Email a resume only if a verified recruiter specifically asks.</p></aside>':'<p>Use the employer portal or a verified recruiter. Don’t guess an executive email or attach personal documents to an unverified address.</p>';
+ const opts=Object.entries(dadEmailIntents).map(([k,v])=>'<option value="'+k+'"'+((f.intent||'questions')===k?' selected':'')+'>'+esc(v)+'</option>').join('');
+ return contacts+'<label>What are you writing?<select data-prep-field="intent">'+opts+'</select></label>'+
+ dadPrepField('recipient','Recipient name (optional)',f.recipient,'Hiring Team')+dadPrepField('name','Your name (optional)',f.name)+
+ dadPrepField('proof','One confirmed achievement (optional)',f.proof,'I led ... and the result was ...',true)+
+ '<div class="js-row">'+btn('email-example','Load example draft')+btn('copy','Copy draft')+'</div>'+
+ box('data-prep-output','Email draft (editable)',f.output,7)+'<p>For AI drafting or refinement, copy the prompt and paste it in ChatGPT. Nothing is sent from this page.</p>'+ai;
 }
 function dadPrepHTML(o){
  const p=dadPrepProgress(o.id), step=Object.hasOwn(dadPrepSteps,p.step||'')?p.step:'', done=p.done||{};
@@ -2870,6 +2921,29 @@ document.addEventListener('click',async e=>{
  if(action==='choose'){dadPrepSave(id,{...p,step:button.dataset.prepStep});box.outerHTML=dadPrepHTML(o);return;}
  if(action==='done'){dadPrepSave(id,{...p,done:{...(p.done||{}),[p.step]:!p.done?.[p.step]}});box.outerHTML=dadPrepHTML(o);return;}
  const output=box.querySelector('[data-prep-output]'),status=box.querySelector('[data-prep-status]');
+ if(['ai-copy','email-example','resume-diff','resume-print'].includes(action)){
+  const f=dadPrepInputs(id,p.step);
+  if(action==='ai-copy'){
+   const prompt=dadAiPrompt(o,p.step,f);
+   try{await navigator.clipboard.writeText(prompt);status.textContent='Prompt copied. Open ChatGPT and paste it there.';}
+   catch{
+    let promptBox=box.querySelector('[data-prep-prompt]');
+    if(!promptBox){promptBox=document.createElement('textarea');promptBox.setAttribute('data-prep-prompt','');promptBox.setAttribute('aria-label','AI prompt');promptBox.rows=5;box.querySelector('.dad-prep-work').append(promptBox);}
+    promptBox.value=prompt;promptBox.focus();promptBox.select();status.textContent='Copy the selected prompt, then paste it in ChatGPT.';
+   }
+  }else if(action==='email-example'){f.output=output.value=dadOutreachDraft(o,f);status.textContent='Draft ready to edit or copy.';}
+  else if(action==='resume-diff'){
+   if(!f.original?.trim()||!output.value.trim()){status.textContent='Paste both versions to compare.';return;}
+   const out=box.querySelector('[data-prep-diff]');out.hidden=false;
+   out.innerHTML='<strong>Change highlights</strong> <small>(+ added or rewritten; − removed or replaced)</small>'+dadResumeDiff(f.original,output.value).map(([kind,value])=>'<div class="dad-diff-'+kind+'"><span>'+({same:'',added:'+ ',removed:'− '}[kind])+esc(value)+'</span></div>').join('');
+   status.textContent='Compared nonblank lines in both versions.';
+  }else{
+   if(!output.value.trim()){status.textContent='Paste the revised resume first.';return;}
+   status.textContent=dadPrintResume(output.value)?'Use Save as PDF in the print dialog.':'Allow the print tab, or copy the resume to a document.';
+  }
+  return;
+ }
+
  if(action==='generate'){
   const f=dadPrepInputs(id,p.step), draft=dadPrepDraft(o,p.step,f);
   if(!draft){status.textContent='Add what you did and a result you can support.';return;}
@@ -3424,4 +3498,9 @@ body.dad-panel-dragging,body.dad-panel-dragging *{cursor:col-resize!important;us
 .dad-prep-work input,.dad-prep-work textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:.4rem;padding:.4rem .5rem;margin-top:.2rem}
 .dad-prep-work textarea{resize:vertical}.dad-prep-work small,.dad-prep-footer span{color:var(--muted)}
 .dad-prep-footer{margin-top:.65rem}.dad-prep-links a{display:inline-block;margin-inline-end:.7rem}
+</style><style id="dad-resume-workbench-v1">
+.dad-prep-work select{display:block;max-width:100%;margin-top:.2rem;padding:.42rem;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:.4rem;font:inherit}
+.dad-outreach-note,.dad-resume-diff{padding:.6rem .75rem;border:1px solid var(--line);border-radius:.5rem;margin:.55rem 0}
+.dad-resume-diff[hidden]{display:none}.dad-resume-diff>div{padding:.24rem .4rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.dad-diff-added{color:#cdfce0;background:#18392e}.dad-diff-removed{color:#ffd0d6;background:#482636;text-decoration:line-through}
 </style></body></html>
