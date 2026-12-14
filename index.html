@@ -2706,6 +2706,9 @@ function dadPostingFacts(o){
 }
 function drawCard() {
   const o = byId(sel), el = $('#card');
+  const fit = o && Object.hasOwn(FITS,o.fit) ? o.fit : 'unrated';
+  if(o) el.dataset.dadDetailFit=fit;
+  else delete el.dataset.dadDetailFit;
   const cardId=o?String(o.id):'';
   if(el.dataset.displayedJob!==cardId){el.scrollTop=0;el.dataset.displayedJob=cardId;}
   if (!o) { el.innerHTML = '<div class="js-empty">Select a job in the web to open its card.</div>'; return; }
@@ -2719,6 +2722,7 @@ function drawCard() {
     <div class="js-row" style="margin-bottom:4px">${srcBadge(o)}${hasNewBadge(o) ? ' <span class="js-newtag">✨ New</span>' : ''}
       ${o.found ? `<span class="js-sub" style="margin:0">found ${nice(o.found)}</span>` : ''}</div>
     <h2>${esc(o.title)}</h2>
+    <span class="js-pill dad-detail-fit-badge">${FITS[fit]}</span>
     <div class="job-posting-row">
       ${o.url ? `<a class="js-btn main job-posting" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">🔗 Open the posting</a>` : ''}
       ${jobPayHTML(o)}
@@ -3600,4 +3604,13 @@ body.dad-panel-dragging,body.dad-panel-dragging *{cursor:col-resize!important;us
 #actList .dad-act-fit .dad-prep-work h4,#actList .dad-act-fit .step .none{color:var(--job-fit)}
 #actList .dad-act-fit .dad-prep-options .js-btn.on{background:var(--job-fit);border-color:var(--job-fit);color:#141426}
 #actList .dad-act-fit .js-btn:focus-visible{outline:2px solid var(--job-fit);outline-offset:2px}
+</style><style id="dad-job-detail-fit-colors">#card[data-dad-detail-fit="strong"]{--job-fit:var(--dad-fit-strong)}
+#card[data-dad-detail-fit="good"]{--job-fit:var(--dad-fit-good)}
+#card[data-dad-detail-fit="stretch"]{--job-fit:var(--dad-fit-stretch)}
+#card[data-dad-detail-fit="unrated"]{--job-fit:var(--dad-fit-unrated)}
+#card[data-dad-detail-fit]{border-left-color:var(--job-fit);box-shadow:inset 4px 0 0 var(--job-fit);background:var(--card);background:color-mix(in srgb,var(--job-fit) 8%,var(--card))}
+#card .dad-detail-fit-badge{border-color:var(--job-fit);color:var(--text);background:color-mix(in srgb,var(--job-fit) 15%,var(--bg));display:inline-flex;align-items:center;gap:.35em;margin:0 0 .5rem}
+#card .dad-detail-fit-badge::before{content:"";background:var(--job-fit);width:.56em;height:.56em;border-radius:50%;flex:none}
+#card[data-dad-detail-fit] .job-posting{background:var(--job-fit);border-color:var(--job-fit);color:#141426}
+#card[data-dad-detail-fit] .js-btn:focus-visible{outline:2px solid var(--job-fit);outline-offset:2px}
 </style></body></html>
