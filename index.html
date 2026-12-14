@@ -1420,7 +1420,7 @@ Object.defineProperty(globalThis,'PMOCompanyIntel',{value:Object.freeze({get,quo
     <details class="js-panel dad-archive" id="dad-archive" open><summary>Archive (<span id="dad-archive-count">0</span>)</summary><p class="js-sub">Skipped and older unchecked jobs stay here. Open any nameplate to review or restore it.</p><div id="dad-archive-list" class="dad-archive-list"></div><span id="dad-archive-announcement" class="dad-cert-sr" role="status"></span></details><details class="js-panel js-guide" style="margin-top:14px">
       <summary><b>📏 How fit is judged (from Dad's LinkedIn profile)</b></summary>
       <ul>
-        <li><b>Strong fit:</b> PMO Director, Enterprise PMO or IT PMO leadership that clearly owns a portfolio, governance and
+        <li><b>Best fit:</b> PMO Director, Enterprise PMO or IT PMO leadership that clearly owns a portfolio, governance and
           delivery. Think standing up or revitalizing a PMO, directing enterprise IT delivery, leading cross-functional teams.
           (He's run portfolios up to $80M and 100+ projects at once.)</li>
         <li><b>Good fit:</b> lots of overlap with his leadership, but a narrower scope or one big thing still to confirm.
@@ -1660,7 +1660,7 @@ Object.defineProperty(globalThis,'PMOCompanyIntel',{value:Object.freeze({get,quo
 
 <script>
 (() => {
-const FITS = {strong: 'Strong fit', good: 'Good fit', stretch: 'Stretch', unrated: 'Unrated'};
+const FITS = {strong: 'Best fit', good: 'Good fit', stretch: 'Stretch', unrated: 'Unrated'};
 const RING = {strong: 125, good: 195, stretch: 265, unrated: 335};
 const STAT = {unreviewed: ['🆕 Unreviewed', '#6b3df0', '#33197e'], interested: ['💙 Interested', '#2f6bff', '#163885'],
               act: ['⚡ Act on this', '#ff3fa4', '#8f1d5b'], skip: ['⏭️ Skip', '#464650', '#24242a']};
@@ -2089,7 +2089,7 @@ function drawSet() {
   const f = D.feed, box = $('#setBody'); if (!f || box.contains(document.activeElement)) return;
   box.innerHTML = `
     <p class="js-sub">Once a day it looks for: PMO Director, Enterprise PMO, IT PMO, Director of Portfolio Management, Head of PMO.
-      Junior and plain "Project Manager" jobs are left out. Up to 10 go up each day, Strong fits first.</p>
+      Junior and plain "Project Manager" jobs are left out. Up to 10 go up each day, Best fits first.</p>
     <p>Free job services: 🔎 Adzuna ${f.keys.adzuna ? '✅ key saved' : '⚠️ no key yet'} · 🏛️ USAJobs ${f.keys.usajobs ? '✅ key saved' : '⚠️ no key yet'}
       ${f.keys.adzuna && f.keys.usajobs ? '' : ' · <a href="/setup#jobKeys">add the free keys on Setup</a>'}</p>
     <div class="grid">
@@ -2557,23 +2557,23 @@ function drawClassicRings(ops) {
   const used=[[-72,-44,72,65]], edges=[], labels=[], overflow=[];
   const cross=(a,b)=>a[0]<b[2] && b[0]<a[2] && a[1]<b[3] && b[1]<a[3];
   const bands=Object.entries(ringSize);
+  const midRadius=(i,r)=>((i?bands[i-1][1]:82)+r)/2;
   const ellipsePath=r=>`M ${-r} 0 A ${r} ${r*flatten} 0 0 0 ${r} 0 A ${r} ${r*flatten} 0 0 0 ${-r} 0 Z`;
   const rings=bands.map(([f,r],i)=>{
-    const x=Math.round(r*.67),y=-Math.round(r*.73*flatten)-8;
-    used.push([x-5,y-19,x+Math.max(86,FITS[f].length*10),y+6]);
+    const [x,yl]=pos(midRadius(i,r),-43),y=Math.round(yl*flatten), labelWidth=FITS[f].length*8+20;
+    used.push([x-labelWidth/2-3,y-14,x+labelWidth/2+3,y+14]);
     const inner=i ? ellipsePath(bands[i-1][1]) : '';
-    return `<g class="fit-zone ${f}"><path d="${ellipsePath(r)} ${inner}"/><ellipse class="ring ${f}" rx="${r}" ry="${r*flatten}"/><text class="ringlbl" x="${x}" y="${y}">${FITS[f]}</text></g>`;
+    return `<g class="fit-zone ${f}"><path d="${ellipsePath(r)} ${inner}"/><ellipse class="ring ${f}" rx="${r}" ry="${r*flatten}"/><rect class="dad-ring-fit-name" x="${x-labelWidth/2}" y="${y-11}" width="${labelWidth}" height="22" rx="7"/><text class="ringlbl" x="${x}" y="${y+5}" text-anchor="middle">${FITS[f]}</text></g>`;
   }).reverse().join('');
   const placed=[];
   const measure=document.createElement('canvas').getContext('2d');
   if(measure)measure.font='650 15px system-ui,sans-serif';
   for(const [band,[fit,r]] of bands.entries()){
-    const inner=band?bands[band-1][1]:82;
-    const markerRadius=(inner+r)/2;
-    const jobs=ops.filter(o=>o.fit===fit);
+    const markerRadius=midRadius(band,r);
+    const jobs=ops.filter(o=>(Object.hasOwn(FITS,o.fit)?o.fit:'unrated')===fit);
     jobs.forEach((o,i)=>{
       if(i>=32){overflow.push(o);return;}
-      const [x,rawY]=pos(markerRadius,-90+band*24+360*i/Math.min(32,jobs.length));
+      const [x,rawY]=pos(markerRadius,-13+318*(i+.42)/Math.min(32,jobs.length));
       const y=Math.round(rawY*flatten);
       const lines=wrapPlateWords(o.title||'Untitled job',24);
       const fresh=hasNewBadge(o),extra=22;
@@ -2608,19 +2608,19 @@ function drawClassicRings(ops) {
     used.push(box);
     const st=STAT[o.status]||STAT.unreviewed,q=quoteForPlate(o.company), source=ringPostingSource(o);
     const summary=(fresh?'New job: ':'')+o.title+(o.company?' at '+o.company:'')+', '+FITS[fit]+', '+st[0]+', posted on '+source.name+(q?', stock '+q.text+' as of '+q.asOf:'');
-    edges.push(`<line class="ln" x1="0" y1="0" x2="${x}" y2="${y}"/><line class="ln ring-label-wire" x1="${x}" y1="${y}" x2="${nearX}" y2="${nearY}"/>`);
-    labels.push(`<g class="op${o.id===sel?' sel':''}" role="button" tabindex="0" data-op="${esc(o.id)}" data-ring-job style="--dad-freshness:${dadJobAge(o).opacity}" aria-label="${esc(summary+(dadJobAge(o).warning?", Day 5, check or archive":""))}" aria-pressed="${o.id===sel}">
-      <circle class="ring-fit-dot ${fit}" cx="${x}" cy="${y}" r="${o.id===sel?11:9}"/><g class="ring-card-face ${fit}">
+    edges.push(`<line class="ln" x1="0" y1="0" x2="${x}" y2="${y}"/><line class="ln ring-label-wire ${o.id===sel?'dad-fit-selected-wire':''}" data-classic-fit="${fit}" x1="${x}" y1="${y}" x2="${nearX}" y2="${nearY}"/>`);
+    labels.push(`<g class="op${o.id===sel?' sel':''}" role="button" tabindex="0" data-op="${esc(o.id)}" data-ring-job data-classic-fit="${fit}" style="--dad-freshness:${dadJobAge(o).opacity}" aria-label="${esc(summary+(dadJobAge(o).warning?", Day 5, check or archive":""))}" aria-pressed="${o.id===sel}">
+      <circle class="ring-fit-dot ${fit}" cx="${x}" cy="${y}" r="${o.id===sel?11:9}"/><g class="ring-card-face ${fit}" data-classic-fit="${fit}">
       <rect class="ring-job-label" x="${xx}" y="${yy}" width="${w}" height="${h}" rx="6"/>
       <g class="ring-posting-source" aria-hidden="true"><rect x="${xx+5}" y="${yy+4}" width="31" height="18" rx="4"/><text x="${xx+20.5}" y="${yy+17}">${esc(source.code)}</text></g>
       ${fresh ? `<g class="new-badge"><rect x="${xx+w-57}" y="${yy+4}" width="52" height="18" rx="5"/><text x="${xx+w-31}" y="${yy+17}">NEW</text></g>` : ''}
       ${lines.map((l,n)=>`<text class="ring-job-title" x="${cx}" y="${yy+16+extra+17*n}">${esc(l)}</text>`).join('')}</g></g>`);
   }
   web.innerHTML=(ops.length?'':`<div class="js-empty">${D.openings.length?'Nothing in this filter yet.':'No openings yet.'}</div>`)+
-    `<p class="js-sub">Hover or tab to enlarge a card. Click or tap to open it.</p>
+    `<p class="js-sub">Cards and their dots match by color. Hover or tab to enlarge; click or tap to open.</p>
     <div class="graph-stage ring-stage"><svg class="ring-map" viewBox="${left} ${top} ${right-left} ${bottom-top}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Classic rings grouped by job fit">
       ${rings}${edges.join('')}<circle r="32" fill="#d9308c"/><text class="lbl" y="54">Job Search</text>${labels.join('')}</svg>
-    ${overflow.length ? '<div class="js-legend">More jobs</div><div class="extra-jobs">'+overflow.map(o=>`<button type="button" class="js-btn small" data-op="${esc(o.id)}" data-ring-job>${hasNewBadge(o)?'<span class="js-newtag">NEW</span> ':''}<span class="ring-source-chip" title="${esc(ringPostingSource(o).name)}">${esc(ringPostingSource(o).code)}</span> ${esc(o.title)} &middot; ${FITS[o.fit]}</button>`).join('')+'</div>':''}</div>
+    ${overflow.length ? '<div class="js-legend">More jobs</div><div class="extra-jobs">'+overflow.map(o=>`<button type="button" class="js-btn small" data-op="${esc(o.id)}" data-ring-job>${hasNewBadge(o)?'<span class="js-newtag">NEW</span> ':''}<span class="ring-source-chip" title="${esc(ringPostingSource(o).name)}">${esc(ringPostingSource(o).code)}</span> ${esc(o.title)} &middot; ${Object.hasOwn(FITS,o.fit)?FITS[o.fit]:FITS.unrated}</button>`).join('')+'</div>':''}</div>
     ${ringPostingSourceKey(ops)}`;
   bindClassicPreview(web);
 }
@@ -2731,8 +2731,7 @@ function drawCard() {
       ${workArrangementBadge(o)}
       ${dadPostingFacts(o)}
     </div>
-    ${disclosure(o,'review','📌 Review')}<div class="js-row">${Object.entries(STAT).map(([k, v]) => `<button class="js-btn small${o.status === k ? ' on' : ''}" data-st="${k}">${v[0]}</button>`).join('')}</div></details>
-    ${dadAgeCard(o)}
+    ${disclosure(o,'review',dadJobAge(o).warning?'Review • Day 5: check today':'📌 Review')}<div class="js-row">${Object.entries(STAT).map(([k, v]) => `<button class="js-btn small${o.status === k ? ' on' : ''}" data-st="${k}">${v[0]}</button>`).join('')}</div>${dadAgeCard(o)}</details>
     ${pmoHTML(o)}
     <div class="co">${o.company ? '🏢 ' + esc(o.company) : '🏢 <i>company not added yet</i>'}${o.location ? ' · 📍 ' + esc(o.location) : ''} · ${esc(FAM[o.family][0])}</div>
     ${globalThis.PMOCompanyIntel?.get(o) ? globalThis.PMOCompanyIntel.render(o) : stockHTML(o.company)}
@@ -3632,4 +3631,16 @@ body.dad-panel-dragging,body.dad-panel-dragging *{cursor:col-resize!important;us
 #web .idea-review-key{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .5rem;font-size:.78rem}
 #web .idea-review-key .js-legend{margin:0}
 #web .idea-review-key .js-dot.sq{border-radius:50%}
+</style><style id="dad-classic-fit-alignment">#web [data-classic-fit="strong"],#web .ring-map .fit-zone.strong{--classic-fit:var(--dad-fit-strong);color:var(--dad-fit-strong)}
+#web [data-classic-fit="good"],#web .ring-map .fit-zone.good{--classic-fit:var(--dad-fit-good);color:var(--dad-fit-good)}
+#web [data-classic-fit="stretch"],#web .ring-map .fit-zone.stretch{--classic-fit:var(--dad-fit-stretch);color:var(--dad-fit-stretch)}
+#web [data-classic-fit="unrated"],#web .ring-map .fit-zone.unrated{--classic-fit:var(--dad-fit-unrated);color:var(--dad-fit-unrated)}
+#web .ring-map .dad-ring-fit-name{fill:var(--bg);stroke:var(--classic-fit);stroke-width:1.6}
+#web .ring-map .fit-zone > .ringlbl{fill:var(--classic-fit);stroke:none;font-weight:800}
+#web .ring-map [data-classic-fit] .ring-job-label{stroke:var(--classic-fit);stroke-width:1.8;fill:color-mix(in srgb,var(--classic-fit) 9%,var(--bg))}
+#web .ring-map [data-ring-job]:is(:hover,:focus-visible,.sel) .ring-job-label,#web .ring-map .ring-hover-card[data-classic-fit] .ring-job-label{stroke:var(--classic-fit);stroke-width:3}
+#web .ring-map .ring-label-wire[data-classic-fit]{stroke:var(--classic-fit);stroke-opacity:.55}
+#web .ring-map .ring-label-wire.dad-fit-selected-wire{stroke-opacity:1;stroke-width:2.5}
+#web .ring-map [data-ring-job].sel>.ring-fit-dot{stroke:#f2f1ff;stroke-width:3}
+#card details[data-job-section="review"]>.dad-age-card{margin:.65rem 0 0}
 </style></body></html>
