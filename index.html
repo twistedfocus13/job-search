@@ -2434,8 +2434,8 @@ function drawIdeaWeb(ops) {
   const hubY = Math.max(70, Math.min(300, Math.round((layouts[0].cy + layouts[layouts.length-1].cy)/2)));
   for (const {fit,children,cy,collapsed,total} of layouts) {
     const bx = fitX[fit];
-    links.push(`<path class="cab branch-link" d="${ideaPath(hubX+56,hubY,bx-53,cy)}"/>`);
-    branches.push(`<g class="idea-branch" data-fit-group="${fit}" role="button" tabindex="0" aria-expanded="${!collapsed}" aria-label="${FITS[fit]}, ${total} jobs. ${collapsed ? 'Expand' : 'Collapse'} branch">
+    links.push(`<path class="cab branch-link" data-idea-fit="${fit}" d="${ideaPath(hubX+56,hubY,bx-53,cy)}"/>`);
+    branches.push(`<g class="idea-branch" data-fit-group="${fit}" data-idea-fit="${fit}" role="button" tabindex="0" aria-expanded="${!collapsed}" aria-label="${FITS[fit]}, ${total} jobs. ${collapsed ? 'Expand' : 'Collapse'} branch">
       <ellipse class="branch-node" cx="${bx}" cy="${cy}" rx="61" ry="32"/>
       <text class="idea-label" x="${bx}" y="${cy-1}">${FITS[fit]}</text>
       <text class="idea-label idea-count" x="${bx}" y="${cy+17}">${collapsed ? '+ ' : '− '}${total} ${total === 1 ? 'job' : 'jobs'}</text>
@@ -2443,15 +2443,16 @@ function drawIdeaWeb(ops) {
     for (const {o,active,size,title,company,quote,fresh,w,h,x,cy:jy} of children) {
       const offset=ideaOffsets.get(o.id)||[0,0], idx=wireAnchors.length;
       const anchor=[bx+60,cy,x-w/2,jy]; wireAnchors.push(anchor); relatedNodes.push({id:o.id,company:o.company,x,y:jy,w});
-      const cablePath=ideaJobPath(anchor,offset), color=(STAT[o.status]||STAT.unreviewed).slice(1);
-      links.push(`<path class="cab${active ? ' hot' : ''}" data-idea-wire="${idx}" d="${cablePath}"/>`);
+      const cablePath=ideaJobPath(anchor,offset), review=STAT[o.status]||STAT.unreviewed;
+      const color=['var(--idea-face)','#141329'];
+      links.push(`<path class="cab${active ? ' hot' : ''}" data-idea-wire="${idx}" data-idea-fit="${fit}" d="${cablePath}"/>`);
       if (o.isNew && !reduce && sparks.length < 8) {
         sparks.push(`<circle class="spark" r="3"><animateMotion dur="2.7s" begin="${sparks.length*.18}s" repeatCount="indefinite" data-idea-spark="${idx}" path="${cablePath}"/></circle>`);
       }
       const label = esc((fresh ? 'New job: ' : '') + o.title + (o.company ? ' at ' + o.company : '') + ', ' + FITS[fit] + ', ' + (STAT[o.status] || STAT.unreviewed)[0] + (quote ? ', stock '+quote.text+' as of '+quote.asOf : ''));
       const glow = active ? `<rect class="glow" x="${x-w/2-6}" y="${jy-h/2-6}" width="${w+18}" height="${h+18}" rx="7"/>` : '';
-      leaves.push(`<g class="op${active ? ' sel' : ''}${o.status === 'skip' ? ' dim' : ''}" data-op="${esc(o.id)}" data-idea-job="${idx}" transform="${ideaTranslate(offset)}" role="button" tabindex="0" aria-pressed="${active}" aria-label="${label}">
-        ${glow}${plateSVG(x,jy,w,h,color,title,size,SRC[srcOf(o)][0],o.status === 'skip' ? '#e1e0e8' : MINT,company,companyMarks.get(stockKey(o.company)),quote,fresh)}
+      leaves.push(`<g class="op${active ? ' sel' : ''}${o.status === 'skip' ? ' dim' : ''}" data-op="${esc(o.id)}" data-idea-job="${idx}" data-idea-fit="${fit}" transform="${ideaTranslate(offset)}" role="button" tabindex="0" aria-pressed="${active}" aria-label="${label}">
+        ${glow}${plateSVG(x,jy,w,h,color,title,size,SRC[srcOf(o)][0],o.status === 'skip' ? '#e1e0e8' : MINT,company,companyMarks.get(stockKey(o.company)),quote,fresh)}<circle class="idea-review-dot" cx="${Math.round(x-w/2)+11}" cy="${Math.round(jy-h/2)+11}" r="6" fill="${review[1]}"><title>${esc(review[0])}</title></circle>
         </g>`);
     }
   }
@@ -2480,7 +2481,8 @@ function drawIdeaWeb(ops) {
         <text class="idea-label" x="${hubX}" y="${hubY+17}">SEARCH</text></g>
       ${relationSVG}${branches.join('')}${leaves.join('')}${sparks.join('')}</g><g class="idea-magnifier" data-idea-magnifier aria-hidden="true"></g>
     </svg></div>
-    ${jobStatusLegend(related.length > 0)}`;
+    <div class="js-legend idea-fit-key" aria-label="Fit colors"><strong>Fit colors:</strong> ${Object.entries(FITS).map(([fit,label])=>`<span data-idea-fit="${fit}"><i class="js-dot sq" aria-hidden="true"></i>${label}</span>`).join('')}</div>
+    <div class="idea-review-key"><strong>Review dots:</strong>${jobStatusLegend(related.length > 0)}</div>`;
   const stage = web.querySelector('.idea-stage');
   if (stage) {
     bindIdeaDrag(stage,wireAnchors,related,relatedNodes);
@@ -3613,4 +3615,21 @@ body.dad-panel-dragging,body.dad-panel-dragging *{cursor:col-resize!important;us
 #card .dad-detail-fit-badge::before{content:"";background:var(--job-fit);width:.56em;height:.56em;border-radius:50%;flex:none}
 #card[data-dad-detail-fit] .job-posting{background:var(--job-fit);border-color:var(--job-fit);color:#141426}
 #card[data-dad-detail-fit] .js-btn:focus-visible{outline:2px solid var(--job-fit);outline-offset:2px}
+</style><style id="dad-idea-fit-colors">#web [data-idea-fit="strong"]{--idea-fit:var(--dad-fit-strong)}
+#web [data-idea-fit="good"]{--idea-fit:var(--dad-fit-good)}
+#web [data-idea-fit="stretch"]{--idea-fit:var(--dad-fit-stretch)}
+#web [data-idea-fit="unrated"]{--idea-fit:var(--dad-fit-unrated)}
+#web svg.plate-map [data-idea-fit]{--idea-face:color-mix(in srgb,var(--idea-fit) 26%,#15152b)}
+#web .plate-map .op[data-idea-fit] .pl-face{fill:#2d3346;fill:var(--idea-face);stroke:var(--idea-fit);stroke-opacity:.95;stroke-width:2}
+#web .plate-map .op[data-idea-fit] .pl-side{fill:#1c2033;fill:color-mix(in srgb,var(--idea-fit) 17%,#141329)}
+#web .plate-map .op[data-idea-fit]:hover .pl-face,#web .plate-map .op[data-idea-fit]:focus-visible .pl-face,#web .plate-map .op[data-idea-fit].sel .pl-face,#web .plate-map .idea-magnifier [data-idea-fit] .pl-face{stroke:var(--idea-fit);stroke-width:3.6;stroke-opacity:1}
+#web .plate-map .op[data-idea-fit] .glow{fill:var(--idea-fit)}
+#web .plate-map .cab[data-idea-fit]{stroke:var(--idea-fit)}
+#web .idea-stage .idea-branch[data-idea-fit] .branch-node{fill:#262b41;fill:var(--idea-face);stroke:var(--idea-fit)}
+#web .idea-stage .idea-branch[data-idea-fit]:hover .branch-node,#web .idea-stage .idea-branch[data-idea-fit]:focus-visible .branch-node{stroke:#fff}
+#web .plate-map .idea-review-dot{stroke:#fff;stroke-width:1.25}
+#web .idea-fit-key [data-idea-fit] .js-dot{background:var(--idea-fit)}
+#web .idea-review-key{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .5rem;font-size:.78rem}
+#web .idea-review-key .js-legend{margin:0}
+#web .idea-review-key .js-dot.sq{border-radius:50%}
 </style></body></html>
