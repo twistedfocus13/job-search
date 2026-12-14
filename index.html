@@ -1107,7 +1107,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  };
 });
 })();</script>
-<header><strong>Dad's Job Search</strong><span> · Private review view</span><label id="dad-background-control" for="dad-background">Background <select id="dad-background"><option value="mountain">Mountain range</option><option value="coastal">Coastal town</option><option value="simple">Simple</option><option value="cyber">Cyber</option></select></label><button id="dad-lock-device" type="button" hidden>Lock this device</button><button id="dad-request-open" type="button">Request a change</button></header>
+<header><strong>Dad's Job Search</strong><span> · Private review view</span><label id="dad-background-control" for="dad-background">Background <select id="dad-background"><option value="mountain">Mountain range</option><option value="coastal">Coastal town</option><option value="simple">Simple</option><option value="cyber">Cyber</option></select></label><button id="dad-lock-device" type="button" hidden>Lock this device</button><button id="dad-request-open" type="button">Write a note</button></header>
 <main>
 <style>
 #remote-board-links { margin:0 0 12px; }
@@ -1696,6 +1696,10 @@ const short = (s, n) => (s = String(s || '')).length > n ? s.slice(0, n - 1) + '
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const nice = d => { if (!d) return ''; const [y, m, dd] = d.split('-'); return +m + '/' + +dd + '/' + y.slice(2); };
 const byId = id => D.openings.find(o => o.id === id);
+window.dadNoteListings = () => ({
+ selected:sel,
+ jobs:D.openings.filter(o=>!o.profileHidden).map(({id,title,company,location,url})=>({id,title,company,location,url}))
+});
 const hasNewBadge = o => !!o.isNew || o.found === today();
 
 const stockKey = s => String(s || '').toLowerCase().replace(/[.,]/g,'').replace(/\s+/g,' ').trim()
@@ -3299,13 +3303,25 @@ load();
 })();
 </script>
 </main><dialog id="dad-request-modal" aria-labelledby="dad-request-heading"><form id="dad-request-form">
-    <h2 id="dad-request-heading">Job Search request</h2>
-    <p>Ask for a job search, a dashboard change, or help with something you spotted. The draft goes to your usual email app. Tap Send there to submit it to AI HQ.</p>
-    <label for="dad-request-category">Request type</label><select id="dad-request-category" required><option>New jobs or companies</option><option>Filters or layout</option><option>Question or issue</option><option>Other</option></select>
-    <label for="dad-request-title">Short title</label><input id="dad-request-title" required maxlength="80" placeholder="Example: More remote healthcare roles">
-    <label for="dad-request-details">What would help?</label><textarea id="dad-request-details" required maxlength="500"></textarea>
+    
+    <h2 id="dad-request-heading">A note from Dad</h2>
+    <div class="dad-note-envelope"><span><b>To:</b> <span id="dad-note-to">My daughter</span></span><span><b>From:</b> Dad</span></div>
+    <p>Tell me what you spotted or what would make the search better. Your email app opens a draft for you to check and send.</p>
+    <label for="dad-request-category">What is this about?</label>
+    <select id="dad-request-category" required><option>New jobs or companies</option><option>Job outside my commute zone</option><option>Filters or layout</option><option>Question or issue</option><option>Other</option></select>
+    <div id="dad-zone-note" hidden>
+      <label for="dad-note-job">Which job came up?</label>
+      <select id="dad-note-job"></select>
+      <small id="dad-note-location"></small>
+      <label for="dad-note-future">What should future searches remember?</label>
+      <select id="dad-note-future"><option value="listing">Skip just this listing</option><option value="city">Avoid this office city for hybrid or on-site jobs</option></select>
+      <div id="dad-note-office-row" hidden><label for="dad-note-office">Office city and state</label><input id="dad-note-office" maxlength="80" placeholder="City, VA" autocomplete="off"></div>
+      <small>Remote jobs are unaffected by an office-city preference. The preference is recorded after you send the email.</small>
+    </div>
+    <label for="dad-request-title">Subject</label><input id="dad-request-title" required maxlength="80" placeholder="Example: More remote healthcare roles">
+    <label for="dad-request-details">Your note</label><textarea id="dad-request-details" maxlength="500" placeholder="What would you like me to know?"></textarea>
     <p id="dad-request-status" role="status" aria-live="polite"></p><div class="js-row"><button type="submit">Open email draft</button><button type="button" id="dad-request-close">Close</button></div>
-    </form></dialog><style>
+</form></dialog><style>
 body.dad-share > header{position:sticky;top:0;z-index:120;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 3px 14px #0004}
 #dad-request-open{margin-inline-start:auto;min-height:42px;border:1px solid #f3cd77;background:#f3cd77;color:#231b2d;font-weight:800;border-radius:8px;padding:.45rem .8rem;cursor:pointer}
 body:not(.unlocked) #dad-request-open{display:none}
@@ -3352,25 +3368,64 @@ body:not(.unlocked) #dad-request-open{display:none}
 </style><script>(() => {
 'use strict';
 document.addEventListener('DOMContentLoaded',()=>{
- const dialog=document.getElementById('dad-request-modal'), form=document.getElementById('dad-request-form');
- const open=document.getElementById('dad-request-open'), close=document.getElementById('dad-request-close');
+
+ const el=id=>document.getElementById(id), dialog=el('dad-request-modal'), form=el('dad-request-form'), open=el('dad-request-open'), close=el('dad-request-close');
  if(!dialog||!form||!open||!close)return;
- open.onclick=()=>{if(!document.body.classList.contains('unlocked'))return;document.getElementById('dad-request-status').textContent='';dialog.showModal();};
+ const cat=el('dad-request-category'), list=el('dad-note-job'), zone=el('dad-zone-note'), pref=el('dad-note-future'), office=el('dad-note-office'), title=el('dad-request-title'), note=el('dad-request-details'), status=el('dad-request-status');
+ const zoneType='Job outside my commute zone', cityPref='Avoid this office city for hybrid or on-site jobs';
+ const cats=['New jobs or companies',zoneType,'Filters or layout','Question or issue','Other'];
+ const flat=(x,max)=>Array.from(String(x||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim()).slice(0,max).join('');
+ const addr=()=>String(window.__dadRequestTo||'');
+ const firstName=()=>{const m=/^([a-z]{2,18})\.[a-z]{2,22}\d*@/i.exec(addr());return m?m[1][0].toUpperCase()+m[1].slice(1).toLowerCase():'';};
+ let map=new Map(), automaticSubject='';
+ function selected(){return map.get(list.value);}
+ function sync(){
+  const isZone=cat.value===zoneType, job=selected(), city=isZone&&pref.value==='city';
+  zone.hidden=!isZone; list.required=isZone; list.disabled=!isZone;
+  el('dad-note-office-row').hidden=!city; office.required=city; office.disabled=!city;
+  note.required=!isZone;
+  el('dad-note-location').textContent=job?.location?'Listed location: '+flat(job.location,160):'';
+  if(!title.value||title.value===automaticSubject){automaticSubject=isZone&&job?flat('Outside my zone: '+job.title,80):'';title.value=automaticSubject;}
+ }
+ open.onclick=()=>{
+  if(!document.body.classList.contains('unlocked'))return;
+  status.textContent='';
+  const snapshot=window.dadNoteListings?.()||{jobs:[]};
+  map=new Map(snapshot.jobs.filter(job=>job.id!=null&&job.title).map(job=>[String(job.id),job]));
+  const previous=list.value;
+  list.replaceChildren(new Option('Choose a job from the board',''));
+  [...map.entries()].sort(([,a],[,b])=>(a.title+' '+a.company).localeCompare(b.title+' '+b.company)).forEach(([id,job])=>{
+   list.add(new Option([job.title,job.company,job.location].filter(Boolean).map(x=>flat(x,90)).join(' | '),id));
+  });
+  list.value=map.has(previous)?previous:map.has(String(snapshot.selected))?String(snapshot.selected):'';
+  const person=firstName();
+  el('dad-note-to').textContent=person||'My daughter';
+  el('dad-request-heading').textContent=person?'A note to '+person:'A note from Dad';
+  sync();dialog.showModal();
+ };
  close.onclick=()=>dialog.close();
+ cat.onchange=list.onchange=pref.onchange=sync;
  form.onsubmit=e=>{
   e.preventDefault();
-  const status=document.getElementById('dad-request-status');
-  const to=String(window.__dadRequestTo||'');
-  const cats=['New jobs or companies','Filters or layout','Question or issue','Other'];
-  const value=id=>String(document.getElementById(id).value||'').trim();
-  const title=value('dad-request-title').replace(/[\r\n]+/g,' '), category=value('dad-request-category'), details=value('dad-request-details');
-  if(!document.body.classList.contains('unlocked')||!/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(to)){status.textContent='Request delivery is unavailable. Please try reopening the dashboard.';return;}
-  if(!cats.includes(category)||!title||title.length>80||!details||details.length>500){status.textContent='Choose a category and include a short title and details.';return;}
-  const body=['DAD JOB SEARCH REQUEST / v1','Category: '+category,'Title: '+title,'Details: '+details,'END DAD JOB SEARCH REQUEST'].join('\r\n');
+  const to=addr(), category=cat.value, subject=flat(title.value,80), detail=flat(note.value,500), isZone=category===zoneType, job=selected(), city=flat(office.value,80), wantsCity=isZone&&pref.value==='city';
+  if(!document.body.classList.contains('unlocked')||!/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(to)){status.textContent='Could not open the draft. Try reopening the dashboard.';return;}
+  if(!cats.includes(category)||!subject||(!isZone&&!detail)||isZone&&!job){status.textContent='Choose a topic and add a subject, note, or listing as needed.';return;}
+  if(wantsCity&&!/^.{2,65},\s*[A-Za-z]{2}$/.test(city)){status.textContent='Enter the office city and two-letter state, like Richmond, VA.';office.focus();return;}
+  let posting='';
+  if(isZone){try{const u=new URL(job.url);if(u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<320)posting=u.href;}catch{}}
+  const prefLine=wantsCity?cityPref:'Skip just this listing';
+  const jobLabel=isZone?flat([job.title,job.company].filter(Boolean).join(' at '),180):'';
+  const loc=isZone?flat(job.location,150):'';
+  const personal=isZone?['This listing came up outside my commute zone: '+jobLabel+'.',loc?'The posting lists '+loc+'.':'',wantsCity?'Please skip hybrid or on-site jobs that require this office city: '+city+'.':'Please skip this listing in future searches.',detail].filter(Boolean).join('\r\n\r\n'):detail;
+  const zoneData=isZone?['Listing: '+jobLabel,'Posting: '+posting,'Listed location: '+loc,'Future preference: '+prefLine,'Office city/state: '+(wantsCity?city:''),'Note: '+detail].join('\r\n'):detail;
+  const machine=['DAD JOB SEARCH REQUEST / v2','Category: '+category,'Title: '+subject,'Details: '+zoneData,'END DAD JOB SEARCH REQUEST'].join('\r\n');
+  const person=firstName(), hello=person?'Hi '+person+',':'Hi,';
+  const body=[hello,personal,'Dad',machine].join('\r\n\r\n');
   const uri='mailto:'+to+'?subject='+encodeURIComponent('[Dad Job Search Request]')+'&body='+encodeURIComponent(body);
-  status.textContent='Your email draft is ready. Tap Send in your email app to submit the ticket.';
+  status.textContent='Your draft is ready. Tap Send in your email app to deliver your note.';
   window.location.href=uri;
  };
+
 });
 })();</script><span class="dad-cert-sr" id="dad-cert-announcement" role="status" aria-live="polite"></span><style>
 .dad-share .dad-cert-save {display:block;margin-top:.55rem;border:1px solid #f3cd77;background:#f3cd77;color:#281b31;font-weight:800;min-height:40px;}
@@ -3643,4 +3698,10 @@ body.dad-panel-dragging,body.dad-panel-dragging *{cursor:col-resize!important;us
 #web .ring-map .ring-label-wire.dad-fit-selected-wire{stroke-opacity:1;stroke-width:2.5}
 #web .ring-map [data-ring-job].sel>.ring-fit-dot{stroke:#f2f1ff;stroke-width:3}
 #card details[data-job-section="review"]>.dad-age-card{margin:.65rem 0 0}
+</style><style id="dad-note-compose-v2">
+#dad-request-modal{max-height:calc(100dvh - 2rem);overflow:auto}
+#dad-request-modal .dad-note-envelope{display:grid;gap:.35rem;border-block:1px solid #59456f;padding:.55rem 0}
+#dad-request-modal #dad-zone-note:not([hidden]),#dad-note-office-row:not([hidden]){display:grid;gap:.45rem}
+#dad-request-modal #dad-zone-note:not([hidden]){background:#2a2442;padding:.65rem;border-radius:.6rem}
+#dad-request-modal #dad-zone-note small{line-height:1.4;color:#ddd1ed}
 </style></body></html>
