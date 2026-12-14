@@ -1279,7 +1279,7 @@ body.job-search-page > main { width:100%; max-width:1800px; padding-inline:clamp
 .js-web .ring-map .fit-zone > .ringlbl { fill:var(--text); stroke:var(--card); stroke-width:4px; }
 .js-web .ring-map .ln { stroke-opacity:.3; }
 .js-web .ring-map .ring-label-wire { stroke-opacity:.65; }
-.js-web .ring-map .ring-job-title { font:650 17px system-ui,sans-serif; stroke:none; fill:var(--text); text-anchor:middle; }
+.js-web .ring-map .ring-job-title { font:650 15px system-ui,sans-serif; stroke:none; fill:var(--text); text-anchor:middle; }
 .js-web .ring-map .ring-job-label { fill:var(--bg); stroke:var(--line); stroke-width:1; fill-opacity:.96; }
 .js-web .ring-map .op:hover .ring-job-label,.js-web .ring-map .op:focus-visible .ring-job-label,.js-web .ring-map .op.sel .ring-job-label { stroke:var(--accent); stroke-width:2; }
 .js-web .ring-preview { position:fixed; z-index:180; max-width:min(290px,calc(100vw - 16px)); box-sizing:border-box;
@@ -1305,7 +1305,7 @@ function render(job){
  const x=get(job);
  if(!x)return '<section class="job-health"><h3>Company health</h3><p>Not yet researched.</p></section>';
  const q=x.quote, stock=q?link(q.source,quote(job)):'Not publicly traded on its own';
- const creds=x.credentials.map(c=>{const a=catalog.certifications[c.key];return '<li>'+link(a.url,a.name)+' — '+esc(c.why)+'<br><small>'+esc(a.time)+'</small></li>';}).join('');
+ const creds=x.credentials.map(c=>{const a=catalog.certifications[c.key];return '<li>'+link(a.url,a.name)+' — '+esc(c.why)+'<br><small>'+esc(a.time)+'</small><button type="button" class="js-btn dad-cert-save" data-cert-act="'+esc(c.key)+'">Add cert to Act on this</button></li>';}).join('');
  return '<section class="job-health" aria-label="Company health and certifications"><h3>Company health <small>· '+esc(x.period)+'</small></h3><p><strong>Stock:</strong> '+stock+'</p><p><strong>'+esc(x.label)+':</strong> '+esc(x.summary)+'</p><p><strong>Watch for:</strong> '+esc(x.watch)+'</p><p><small>Sources: '+x.sources.map(s=>link(s.url,s.label)).join(' · ')+'</small></p></section><section class="job-certifications" aria-label="Certifications worth considering"><h3>Certifications worth considering</h3><p class="cert-intro">Why they fit this role and how long they may take.</p><ul>'+creds+'</ul></section>';
 }
 Object.defineProperty(globalThis,'PMOCompanyIntel',{value:Object.freeze({get,quote,render}),configurable:false});
@@ -1317,7 +1317,7 @@ Object.defineProperty(globalThis,'PMOCompanyIntel',{value:Object.freeze({get,quo
     <span class="gap"></span>
     <button class="js-btn on" data-view="web">🕸️ Web</button>
     <button type="button" class="js-btn" data-view="fiscal">📅 Fiscal planner</button>
-    <button class="js-btn" data-view="act">⚡ Act on this <span id="actN"></span></button>
+    <button class="js-btn" data-view="act">⚡ Act on this <span id="actN"></span><span id="dad-cert-act-badge"></span></button>
     <button class="js-btn" id="mailBtn" title="Paste a LinkedIn job alert email">✉️ Paste alert email</button>
     <button class="js-btn main" id="addBtn">➕ Add opening</button>
   </div>
@@ -1569,7 +1569,7 @@ Object.defineProperty(globalThis,'PMOCompanyIntel',{value:Object.freeze({get,quo
   draw();
 })();
 </script>
-  <div id="actView" hidden>
+  <div id="actView" hidden><section class="js-panel" id="dad-cert-act-panel" aria-labelledby="dad-cert-act-heading"><h2 id="dad-cert-act-heading" tabindex="-1">Saved certifications</h2><p class="js-sub" id="dad-cert-act-empty">Add a certification from any card. It does not change the status of that job.</p><ul id="dad-cert-act-list"></ul></section>
     <div class="js-panel">
       <b>⚡ Act on this: what to do next</b>
       <p class="js-sub" style="margin:4px 0 10px">Soonest deadline first. Tick a step when it's done and the next one shows.</p>
@@ -1641,7 +1641,7 @@ let who = dadOnly || localStorage.getItem('js-who') === 'Dad' ? 'Dad' : 'Other';
 const profileKey = key => who==='Dad' ? key+'-profile-dad-v1' : key;
 const profileViews = new Map();
 let profileLoad = 0, profileError = '';
-let graphStyle = localStorage.getItem(profileKey('js-graph-style')) === 'rings' ? 'rings' : 'plates';
+let graphStyle = localStorage.getItem(profileKey('js-graph-style')) === 'plates' ? 'plates' : 'rings';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const short = (s, n) => (s = String(s || '')).length > n ? s.slice(0, n - 1) + '…' : s;
@@ -1879,7 +1879,7 @@ async function switchProfile(profile) {
   for(const task of [...saveTimer.values()])if(task.profile===who){clearTimeout(task.timer);task.run();}
   who=profile;localStorage.setItem('js-who',who);
   ({sel,filt,srcF,view}=profileViews.get(who)||{sel:null,filt:'all',srcF:'',view:'web'});
-  graphStyle=localStorage.getItem(profileKey('js-graph-style'))==='rings'?'rings':'plates';
+  graphStyle=localStorage.getItem(profileKey('js-graph-style'))==='plates'?'plates':'rings';
   medOn=localStorage.getItem(profileKey('js-med'))!=='off';
   readIdeaLayout();readCompanyPairs();
   for(const id of ['#mailModal','#addModal','#setModal'])$(id)?.classList.remove('open');
@@ -2407,7 +2407,7 @@ function drawClassicRings(ops) {
   }).reverse().join('');
   const placed=[];
   const measure=document.createElement('canvas').getContext('2d');
-  if(measure)measure.font='650 17px system-ui,sans-serif';
+  if(measure)measure.font='650 15px system-ui,sans-serif';
   for(const [band,[fit,r]] of bands.entries()){
     const inner=band?bands[band-1][1]:82;
     const markerRadius=(inner+r)/2;
@@ -2416,10 +2416,10 @@ function drawClassicRings(ops) {
       if(i>=32){overflow.push(o);return;}
       const [x,rawY]=pos(markerRadius,-90+band*24+360*i/Math.min(32,jobs.length));
       const y=Math.round(rawY*flatten);
-      const lines=wrapPlateWords(o.title||'Untitled job',21);
+      const lines=wrapPlateWords(o.title||'Untitled job',24);
       const fresh=hasNewBadge(o),extra=fresh?22:0;
-      const w=Math.max(fresh?76:58,18+Math.ceil(Math.max(...lines.map(l=>measure?measure.measureText(l).width:l.length*10))));
-      const h=lines.length*19+10+extra;
+      const w=Math.max(fresh?76:58,18+Math.ceil(Math.max(...lines.map(l=>measure?measure.measureText(l).width:l.length*9))));
+      const h=lines.length*17+10+extra;
       placed.push({o,fit,x,y,lines,fresh,extra,w,h});
       used.push([x-12,y-12,x+12,y+12]);
     });
@@ -2454,7 +2454,7 @@ function drawClassicRings(ops) {
       <circle cx="${x}" cy="${y}" r="${o.id===sel?11:9}" fill="${st[1]}"/>
       <rect class="ring-job-label" x="${xx}" y="${yy}" width="${w}" height="${h}" rx="6"/>
       ${fresh ? `<g class="new-badge"><rect x="${cx-26}" y="${yy+4}" width="52" height="18" rx="5"/><text x="${cx}" y="${yy+17}">NEW</text></g>` : ''}
-      ${lines.map((l,n)=>`<text class="ring-job-title" x="${cx}" y="${yy+18+extra+19*n}">${esc(l)}</text>`).join('')}</g>`);
+      ${lines.map((l,n)=>`<text class="ring-job-title" x="${cx}" y="${yy+16+extra+17*n}">${esc(l)}</text>`).join('')}</g>`);
   }
   web.innerHTML=(ops.length?'':`<div class="js-empty">${D.openings.length?'Nothing in this filter yet.':'No openings yet.'}</div>`)+
     `<p class="js-sub">Hover or tab to a job for company and stock. Click to open it.</p>
@@ -2567,6 +2567,7 @@ function drawCard() {
         <input type="date" id="fDue"><button class="js-btn small" id="fAdd">Add</button></div></details>
     ${disclosure(o,'notes','📝 Notes')}<textarea data-k="notes" placeholder="Anything worth remembering">${esc(o.notes)}</textarea></details>
     ${disclosure(o,'manage','Manage opening')}<button class="js-btn small" id="delBtn">${o.profileHidden?'Restore to this profile':'Hide from this profile'}</button></details>`;
+  window.DadCertAct?.sync();
 }
 
 // ⚡ Quick look (12-12 her ask): why the fit, when posted, how many applied, contact info. Read once from the posting.
@@ -2607,6 +2608,7 @@ async function loadGlance(id, refresh) {
 }
 
 function drawAct() {
+  window.DadCertAct?.sync();
   const rows = D.openings.filter(o => !o.profileHidden && o.status === 'act').map(o => ({o, f: nextStep(o)}))
     .sort((a, b) => ((a.f && a.f.due) || '9999').localeCompare((b.f && b.f.due) || '9999') || a.o.seq - b.o.seq);
   $('#actList').innerHTML = rows.map(({o, f}) => `<li><div class="js-row" style="justify-content:space-between">
@@ -2929,5 +2931,70 @@ document.addEventListener('DOMContentLoaded',()=>{
   status.textContent='Your email draft is ready. Tap Send in your email app to submit the ticket.';
   window.location.href=uri;
  };
+});
+})();</script><span class="dad-cert-sr" id="dad-cert-announcement" role="status" aria-live="polite"></span><style>
+.dad-share .dad-cert-save {display:block;margin-top:.55rem;border:1px solid #f3cd77;background:#f3cd77;color:#281b31;font-weight:800;min-height:40px;}
+.dad-share .dad-cert-save[aria-pressed=true] {background:#242039;color:#ffe0a1;}
+#dad-cert-act-panel {margin:0 0 12px;border-inline-start:4px solid #f3cd77;}
+#dad-cert-act-heading {margin:.1rem 0 .45rem;color:#ffe0a1;font-size:1.13rem;}
+#dad-cert-act-list {padding:0;margin:.4rem 0;list-style:none;}
+#dad-cert-act-list li {display:flex;align-items:start;justify-content:space-between;gap:.55rem;background:var(--bg);padding:.65rem;margin:.35rem 0;border-radius:8px;}
+#dad-cert-act-list a {color:#ffe0a1;font-weight:800;} #dad-cert-act-list small {display:block;margin-top:.2rem;color:var(--muted);}
+#dad-cert-act-list button {min-height:40px;} .dad-cert-sr {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);}
+</style><script>(() => {
+'use strict';
+const key='dad-pages-cert-actions-v1';
+const known=()=>window.__intelCatalog?.certifications||{};
+const byId=id=>document.getElementById(id);
+const unlocked=()=>document.body.classList.contains('unlocked');
+function read(){try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?[...new Set(v.filter(c=>typeof c==='string'&&Object.hasOwn(known(),c)))]:[];}catch{return [];}}
+function make(tag, text, parent){const el=document.createElement(tag);if(text)el.textContent=text;parent.append(el);return el;}
+function announce(message){const n=byId('dad-cert-announcement');if(n)n.textContent=message;}
+function sync(){
+ if(!unlocked())return;
+ const ids=read(), registry=known(), active=new Set(ids);
+ const badge=byId('dad-cert-act-badge');
+ if(badge) badge.textContent=ids.length?' + '+ids.length+' '+(ids.length===1?'cert':'certs'):'';
+ for(const n of document.querySelectorAll('button[data-cert-act]')){
+  const c=n.dataset.certAct, item=registry[c], saved=active.has(c);
+  n.disabled=!item;
+  n.setAttribute('aria-pressed',String(saved));
+  if(item)n.setAttribute('aria-label',saved?'Remove '+item.name+' from Act on this':'Add '+item.name+' to Act on this');
+  n.textContent=saved?'Saved · Remove':'Add cert to Act on this';
+ }
+ const list=byId('dad-cert-act-list');
+ if(!list)return;
+ list.replaceChildren();
+ const empty=byId('dad-cert-act-empty');
+ if(empty)empty.hidden=ids.length>0;
+ for(const id of ids){
+  const c=registry[id], li=make('li','',list), desc=make('div','',li);
+  let valid;try{valid=new URL(c.url);}catch{}
+  if(valid?.protocol==='https:'){const a=make('a',c.name,desc);a.href=valid.href;a.target='_blank';a.rel='noopener noreferrer';}else make('strong',c.name,desc);
+  make('small',c.time,desc);
+  const remove=make('button','Remove',li);
+  remove.type='button';remove.className='js-btn small';remove.dataset.certActRemove=id;remove.setAttribute('aria-label','Remove '+c.name+' from Act on this');
+ }
+}
+function change(id,removeOnly){
+ if(!unlocked()||!Object.hasOwn(known(),id))return;
+ const ids=read(), saved=ids.includes(id);
+ const next=saved?ids.filter(x=>x!==id):removeOnly?ids:[...ids,id];
+ try{localStorage.setItem(key,JSON.stringify(next));}catch{announce('Could not save on this browser. Enable local storage and try again.');return;}
+ sync();announce(known()[id].name+(saved?' removed from certifications.':' added to Act on this certifications.'));
+}
+window.DadCertAct=Object.freeze({sync});
+document.addEventListener('DOMContentLoaded',()=>{
+ document.addEventListener('click',event=>{
+  const b=event.target.closest?.('button[data-cert-act],button[data-cert-act-remove]');
+  if(!b)return;
+  if(b.dataset.certAct)change(b.dataset.certAct,false);
+  else if(b.dataset.certActRemove){
+   change(b.dataset.certActRemove,true);
+   (byId('dad-cert-act-list')?.querySelector('button')||byId('dad-cert-act-heading'))?.focus();
+  }
+ });
+ window.addEventListener('storage',e=>{if(e.key===key)sync();});
+ sync();
 });
 })();</script></body></html>
