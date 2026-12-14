@@ -2370,26 +2370,31 @@ function classicPreview(o) {
   return `<div class="ring-preview-source">Posted on: ${esc(ringPostingSource(o).name)}</div><strong>${esc(o.company || 'Company not listed')}</strong>${stock}`;
 }
 function bindClassicPreview(web) {
-  const stage=web.querySelector('.ring-stage'), pop=web.querySelector('#ring-preview');
-  if(!stage||!pop)return;
-  let hovered=null, focused=null;
-  const get=target=>target?.closest?.('[data-ring-job]')||null;
-  function display() {
-    const node=hovered||focused, o=node && byId(node.getAttribute('data-op'));
-    pop.hidden=!o;
-    if(!o)return;
-    pop.innerHTML=classicPreview(o);
-    const rect=node.getBoundingClientRect(), w=pop.offsetWidth,h=pop.offsetHeight;
-    const vw=document.documentElement.clientWidth, vh=document.documentElement.clientHeight;
-    pop.style.left=Math.max(8,Math.min(vw-w-8,rect.left+(rect.width-w)/2))+'px';
-    pop.style.top=Math.max(8,rect.top>h+14?rect.top-h-8:Math.min(vh-h-8,rect.bottom+8))+'px';
-  }
-  stage.addEventListener('pointerover',e=>{if(e.pointerType!=='touch'){hovered=get(e.target);display();}});
-  stage.addEventListener('pointerout',e=>{if(e.pointerType!=='touch'){hovered=get(e.relatedTarget);display();}});
-  stage.addEventListener('focusin',e=>{focused=get(e.target);display();});
-  stage.addEventListener('focusout',e=>{focused=get(e.relatedTarget);display();});
-  stage.addEventListener('scroll',()=>{if(hovered||focused)display();});
-  stage.addEventListener('keydown',e=>{if(e.key==='Escape'){hovered=focused=null;display();}});
+ const svg=web.querySelector('.ring-map');
+ if(!svg)return;
+ let hover=null, focus=null, overlay=null;
+ const card=e=>e?.closest?.('.ring-card-face')||null;
+ const focused=e=>e?.closest?.('g[data-ring-job]')?.querySelector('.ring-card-face')||null;
+ function draw(){
+  overlay?.remove(); overlay=null;
+  const face=hover||focus;
+  if(!face)return;
+  const r=face.querySelector('.ring-job-label'), vb=svg.viewBox.baseVal;
+  const x=r.x.baseVal.value,y=r.y.baseVal.value,w=r.width.baseVal.value,h=r.height.baseVal.value;
+  const s=1.42, cx=x+w/2,cy=y+h/2;
+  const left=Math.max(vb.x+5,Math.min(vb.x+vb.width-w*s-5,cx-w*s/2));
+  const top=Math.max(vb.y+5,Math.min(vb.y+vb.height-h*s-5,cy-h*s/2));
+  overlay=face.cloneNode(true);
+  overlay.classList.add('ring-hover-card');
+  overlay.setAttribute('aria-hidden','true');
+  overlay.setAttribute('transform','translate('+(left-s*x)+' '+(top-s*y)+') scale('+s+')');
+  svg.append(overlay);
+ }
+ svg.addEventListener('pointerover',e=>{if(e.pointerType!=='touch'&&card(e.target)!==hover){hover=card(e.target);draw();}});
+ svg.addEventListener('pointerout',e=>{if(e.pointerType!=='touch'&&card(e.relatedTarget)!==hover){hover=card(e.relatedTarget);draw();}});
+ svg.addEventListener('focusin',e=>{focus=focused(e.target);draw();});
+ svg.addEventListener('focusout',e=>{focus=focused(e.relatedTarget);draw();});
+ svg.addEventListener('keydown',e=>{if(e.key==='Escape'){hover=focus=null;draw();}});
 }
 function ringPostingSource(o) {
  const link=String(o?.url||''), t=String(o?.src||'').toLowerCase();
@@ -2409,8 +2414,8 @@ function ringPostingSource(o) {
 }
 function ringPostingSourceKey(ops) {
  const current=new Map();
- for(const o of ops){const s=ringPostingSource(o);current.set(s.code,s.code==='WEB'?'Other website (hover for domain)':s.name);}
- return current.size?'<div class="js-legend ring-source-legend" aria-label="Posting website key"><strong>Posted on:</strong> '+[...current].map(([code,name])=>'<span><b class="ring-source-chip">'+esc(code)+'</b> '+esc(name)+'</span>').join('')+'</div>':'';
+ for(const o of ops){const s=ringPostingSource(o);current.set(s.code,s.code==='WEB'?'Other':s.name);}
+ return current.size?'<details class="ring-source-legend"><summary>Website key</summary><div class="ring-source-items" aria-label="Posting websites">'+[...current].map(([code,name])=>'<span><b class="ring-source-chip">'+esc(code)+'</b> '+esc(name)+'</span>').join('')+'</div></details>':'';
 }
 function drawClassicRings(ops) {
   const web=$('#web'), ringSize={strong:155,good:232,stretch:307,unrated:382};
@@ -2472,19 +2477,18 @@ function drawClassicRings(ops) {
     const summary=(fresh?'New job: ':'')+o.title+(o.company?' at '+o.company:'')+', '+FITS[fit]+', '+st[0]+', posted on '+source.name+(q?', stock '+q.text+' as of '+q.asOf:'');
     edges.push(`<line class="ln" x1="0" y1="0" x2="${x}" y2="${y}"/><line class="ln ring-label-wire" x1="${x}" y1="${y}" x2="${nearX}" y2="${nearY}"/>`);
     labels.push(`<g class="op${o.id===sel?' sel':''}" role="button" tabindex="0" data-op="${esc(o.id)}" data-ring-job aria-label="${esc(summary)}" aria-pressed="${o.id===sel}">
-      <circle cx="${x}" cy="${y}" r="${o.id===sel?11:9}" fill="${st[1]}"/>
+      <circle class="ring-fit-dot ${fit}" cx="${x}" cy="${y}" r="${o.id===sel?11:9}"/><g class="ring-card-face">
       <rect class="ring-job-label" x="${xx}" y="${yy}" width="${w}" height="${h}" rx="6"/>
-      <g class="ring-posting-source" aria-hidden="true"><title>Posted on ${esc(source.name)}</title><rect x="${xx+5}" y="${yy+4}" width="31" height="18" rx="4"/><text x="${xx+20.5}" y="${yy+17}">${esc(source.code)}</text></g>
+      <g class="ring-posting-source" aria-hidden="true"><rect x="${xx+5}" y="${yy+4}" width="31" height="18" rx="4"/><text x="${xx+20.5}" y="${yy+17}">${esc(source.code)}</text></g>
       ${fresh ? `<g class="new-badge"><rect x="${xx+w-57}" y="${yy+4}" width="52" height="18" rx="5"/><text x="${xx+w-31}" y="${yy+17}">NEW</text></g>` : ''}
-      ${lines.map((l,n)=>`<text class="ring-job-title" x="${cx}" y="${yy+16+extra+17*n}">${esc(l)}</text>`).join('')}</g>`);
+      ${lines.map((l,n)=>`<text class="ring-job-title" x="${cx}" y="${yy+16+extra+17*n}">${esc(l)}</text>`).join('')}</g></g>`);
   }
   web.innerHTML=(ops.length?'':`<div class="js-empty">${D.openings.length?'Nothing in this filter yet.':'No openings yet.'}</div>`)+
-    `<p class="js-sub">Hover or tab to a job for company and stock. Click to open it.</p>
+    `<p class="js-sub">Hover or tab to enlarge a card. Click or tap to open it.</p>
     <div class="graph-stage ring-stage"><svg class="ring-map" viewBox="${left} ${top} ${right-left} ${bottom-top}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Classic rings grouped by job fit">
       ${rings}${edges.join('')}<circle r="32" fill="#d9308c"/><text class="lbl" y="54">Job Search</text>${labels.join('')}</svg>
     ${overflow.length ? '<div class="js-legend">More jobs</div><div class="extra-jobs">'+overflow.map(o=>`<button type="button" class="js-btn small" data-op="${esc(o.id)}" data-ring-job>${hasNewBadge(o)?'<span class="js-newtag">NEW</span> ':''}<span class="ring-source-chip" title="${esc(ringPostingSource(o).name)}">${esc(ringPostingSource(o).code)}</span> ${esc(o.title)} &middot; ${FITS[o.fit]}</button>`).join('')+'</div>':''}</div>
-    <div class="ring-preview" id="ring-preview" role="tooltip" hidden></div>
-    ${ringPostingSourceKey(ops)}${jobStatusLegend()}`;
+    ${ringPostingSourceKey(ops)}`;
   bindClassicPreview(web);
 }
 function drawWeb() {
@@ -3046,4 +3050,14 @@ document.addEventListener('DOMContentLoaded',()=>{
 .ring-source-legend{display:flex;flex-wrap:wrap;gap:.4rem .8rem}
 .ring-source-legend>strong{font-size:.8rem}
 .ring-preview-source{font-size:.78rem;color:var(--accent);font-weight:750;margin-bottom:.2rem}
+</style><style id="dad-ring-display-v2">
+.js-web .ring-map .ring-fit-dot.strong{fill:#34d29a}.js-web .ring-map .ring-fit-dot.good{fill:#d6df64}
+.js-web .ring-map .ring-fit-dot.stretch{fill:#ffa86b}.js-web .ring-map .ring-fit-dot.unrated{fill:#88a7bd}
+.js-web .ring-map .ring-fit-dot{stroke:var(--card);stroke-width:2}
+.js-web .ring-map .ring-hover-card,.js-web .ring-map .ring-hover-card *{pointer-events:none}
+.js-web .ring-map .ring-hover-card .ring-job-label{fill-opacity:1;stroke:var(--accent);stroke-width:2}
+.ring-source-legend{display:block;margin:.25rem 0 0;font-size:.75rem}
+.ring-source-legend summary{width:max-content;padding:.2rem .35rem;cursor:pointer;color:var(--text)}
+.ring-source-items{display:flex;flex-wrap:wrap;gap:.25rem .55rem;padding:.25rem .35rem}
+.ring-source-items span{white-space:nowrap}
 </style></body></html>
