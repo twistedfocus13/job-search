@@ -2367,7 +2367,7 @@ function classicPreview(o) {
   const stock=q ? `<div><span class="stock-tape-move stock-tape-${q.direction}">${esc(q.text)}</span></div><div class="js-sub">Stock snapshot: ${esc(q.asOf)}</div>` :
     info?.ticker ? `<div class="js-sub">${esc(info.exchange ? info.exchange+': '+info.ticker : info.ticker)} · No price snapshot</div>` :
     `<div class="js-sub">${info?.note ? 'No separate public ticker' : 'No verified ticker'}</div>`;
-  return `<strong>${esc(o.company || 'Company not listed')}</strong>${stock}`;
+  return `<div class="ring-preview-source">Posted on: ${esc(ringPostingSource(o).name)}</div><strong>${esc(o.company || 'Company not listed')}</strong>${stock}`;
 }
 function bindClassicPreview(web) {
   const stage=web.querySelector('.ring-stage'), pop=web.querySelector('#ring-preview');
@@ -2391,10 +2391,31 @@ function bindClassicPreview(web) {
   stage.addEventListener('scroll',()=>{if(hovered||focused)display();});
   stage.addEventListener('keydown',e=>{if(e.key==='Escape'){hovered=focused=null;display();}});
 }
+function ringPostingSource(o) {
+ const link=String(o?.url||''), t=String(o?.src||'').toLowerCase();
+ let h='';
+ try { const u=new URL(link); if (u.protocol==='https:' || u.protocol==='http:') h=u.hostname.toLowerCase().replace(/^www\./,''); } catch {}
+ const host=d=>h===d||h.endsWith('.'+d);
+ const m=[['linkedin.com','in','LinkedIn'],['indeed.com','ID','Indeed'],['biospace.com','BS','BioSpace'],
+ ['ashbyhq.com','AS','Ashby'],['greenhouse.io','GH','Greenhouse'],['lever.co','LV','Lever'],['workable.com','WK','Workable'],
+ ['dayforcehcm.com','DF','Dayforce'],['myworkdayjobs.com','WD','Workday'],['ultipro.com','UK','UKG'],
+ ['weworkremotely.com','WW','We Work Remotely'],['nodesk.co','ND','NoDesk'],['flexjobs.com','FJ','FlexJobs'],
+ ['wellfound.com','WF','Wellfound'],['remote.co','RC','Remote.co'],['adzuna.com','AD','Adzuna'],
+ ['usajobs.gov','US','USAJobs'],['smartrecruiters.com','SR','SmartRecruiters']].find(e=>host(e[0]));
+ if(m)return {code:m[1],name:m[2]};
+ if(h)return {code:'WEB',name:h};
+ const s={linkedin:['in','LinkedIn'],email:['@','Email alert'],wwr:['WW','We Work Remotely'],nodesk:['ND','NoDesk'],flexjobs:['FJ','FlexJobs'],wellfound:['WF','Wellfound'],remoteco:['RC','Remote.co']}[t];
+ return s?{code:s[0],name:s[1]}:{code:'?',name:'Posting website not recorded'};
+}
+function ringPostingSourceKey(ops) {
+ const current=new Map();
+ for(const o of ops){const s=ringPostingSource(o);current.set(s.code,s.code==='WEB'?'Other website (hover for domain)':s.name);}
+ return current.size?'<div class="js-legend ring-source-legend" aria-label="Posting website key"><strong>Posted on:</strong> '+[...current].map(([code,name])=>'<span><b class="ring-source-chip">'+esc(code)+'</b> '+esc(name)+'</span>').join('')+'</div>':'';
+}
 function drawClassicRings(ops) {
   const web=$('#web'), ringSize={strong:155,good:232,stretch:307,unrated:382};
   // Wider than tall to keep the complete map visible next to the details.
-  const flatten=.60, left=-490, top=-250, right=490, bottom=300;
+  const flatten=.60, left=-520, top=-265, right=520, bottom=320;
   const used=[[-72,-44,72,65]], edges=[], labels=[], overflow=[];
   const cross=(a,b)=>a[0]<b[2] && b[0]<a[2] && a[1]<b[3] && b[1]<a[3];
   const bands=Object.entries(ringSize);
@@ -2417,8 +2438,8 @@ function drawClassicRings(ops) {
       const [x,rawY]=pos(markerRadius,-90+band*24+360*i/Math.min(32,jobs.length));
       const y=Math.round(rawY*flatten);
       const lines=wrapPlateWords(o.title||'Untitled job',24);
-      const fresh=hasNewBadge(o),extra=fresh?22:0;
-      const w=Math.max(fresh?76:58,18+Math.ceil(Math.max(...lines.map(l=>measure?measure.measureText(l).width:l.length*9))));
+      const fresh=hasNewBadge(o),extra=22;
+      const w=Math.max(fresh?105:58,18+Math.ceil(Math.max(...lines.map(l=>measure?measure.measureText(l).width:l.length*9))));
       const h=lines.length*17+10+extra;
       placed.push({o,fit,x,y,lines,fresh,extra,w,h});
       used.push([x-12,y-12,x+12,y+12]);
@@ -2434,8 +2455,8 @@ function drawClassicRings(ops) {
       [x+(x<0?-20-w:20),y-h/2],
       [x+(x<0?20:-20-w),y-h/2],
     ];
-    for(let yy=top+8;yy<=bottom-h-8;yy+=18)
-      for(let xx=left+8;xx<=right-w-8;xx+=20)candidates.push([xx,yy]);
+    for(let yy=top+8;yy<=bottom-h-8;yy+=12)
+      for(let xx=left+8;xx<=right-w-8;xx+=14)candidates.push([xx,yy]);
     let chosen=null,best=Infinity;
     for(const [xx,yy] of candidates){
       const box=[xx-4,yy-4,xx+w+4,yy+h+4];
@@ -2447,22 +2468,23 @@ function drawClassicRings(ops) {
     if(!chosen){overflow.push(o);continue;}
     const {xx,yy,box,nearX,nearY}=chosen,cx=xx+w/2;
     used.push(box);
-    const st=STAT[o.status]||STAT.unreviewed,q=quoteForPlate(o.company);
-    const summary=(fresh?'New job: ':'')+o.title+(o.company?' at '+o.company:'')+', '+FITS[fit]+', '+st[0]+(q?', stock '+q.text+' as of '+q.asOf:'');
+    const st=STAT[o.status]||STAT.unreviewed,q=quoteForPlate(o.company), source=ringPostingSource(o);
+    const summary=(fresh?'New job: ':'')+o.title+(o.company?' at '+o.company:'')+', '+FITS[fit]+', '+st[0]+', posted on '+source.name+(q?', stock '+q.text+' as of '+q.asOf:'');
     edges.push(`<line class="ln" x1="0" y1="0" x2="${x}" y2="${y}"/><line class="ln ring-label-wire" x1="${x}" y1="${y}" x2="${nearX}" y2="${nearY}"/>`);
     labels.push(`<g class="op${o.id===sel?' sel':''}" role="button" tabindex="0" data-op="${esc(o.id)}" data-ring-job aria-label="${esc(summary)}" aria-pressed="${o.id===sel}">
       <circle cx="${x}" cy="${y}" r="${o.id===sel?11:9}" fill="${st[1]}"/>
       <rect class="ring-job-label" x="${xx}" y="${yy}" width="${w}" height="${h}" rx="6"/>
-      ${fresh ? `<g class="new-badge"><rect x="${cx-26}" y="${yy+4}" width="52" height="18" rx="5"/><text x="${cx}" y="${yy+17}">NEW</text></g>` : ''}
+      <g class="ring-posting-source" aria-hidden="true"><title>Posted on ${esc(source.name)}</title><rect x="${xx+5}" y="${yy+4}" width="31" height="18" rx="4"/><text x="${xx+20.5}" y="${yy+17}">${esc(source.code)}</text></g>
+      ${fresh ? `<g class="new-badge"><rect x="${xx+w-57}" y="${yy+4}" width="52" height="18" rx="5"/><text x="${xx+w-31}" y="${yy+17}">NEW</text></g>` : ''}
       ${lines.map((l,n)=>`<text class="ring-job-title" x="${cx}" y="${yy+16+extra+17*n}">${esc(l)}</text>`).join('')}</g>`);
   }
   web.innerHTML=(ops.length?'':`<div class="js-empty">${D.openings.length?'Nothing in this filter yet.':'No openings yet.'}</div>`)+
     `<p class="js-sub">Hover or tab to a job for company and stock. Click to open it.</p>
     <div class="graph-stage ring-stage"><svg class="ring-map" viewBox="${left} ${top} ${right-left} ${bottom-top}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Classic rings grouped by job fit">
       ${rings}${edges.join('')}<circle r="32" fill="#d9308c"/><text class="lbl" y="54">Job Search</text>${labels.join('')}</svg>
-    ${overflow.length ? '<div class="js-legend">More jobs</div><div class="extra-jobs">'+overflow.map(o=>`<button type="button" class="js-btn small" data-op="${esc(o.id)}" data-ring-job>${hasNewBadge(o)?'<span class="js-newtag">NEW</span> ':''}${esc(o.title)} · ${FITS[o.fit]}</button>`).join('')+'</div>':''}</div>
+    ${overflow.length ? '<div class="js-legend">More jobs</div><div class="extra-jobs">'+overflow.map(o=>`<button type="button" class="js-btn small" data-op="${esc(o.id)}" data-ring-job>${hasNewBadge(o)?'<span class="js-newtag">NEW</span> ':''}<span class="ring-source-chip" title="${esc(ringPostingSource(o).name)}">${esc(ringPostingSource(o).code)}</span> ${esc(o.title)} &middot; ${FITS[o.fit]}</button>`).join('')+'</div>':''}</div>
     <div class="ring-preview" id="ring-preview" role="tooltip" hidden></div>
-    ${jobStatusLegend()}`;
+    ${ringPostingSourceKey(ops)}${jobStatusLegend()}`;
   bindClassicPreview(web);
 }
 function drawWeb() {
@@ -2521,12 +2543,12 @@ function workArrangementBadge(o) {
   const remote=/\bremote\b/.test(raw)&&!/\b(?:not|no) remote\b/.test(raw);
   const hybrid=/\bhybrid\b/.test(raw), onsite=/\b(?:on[ -]?site|in[ -]office|in[ -]person required)\b/.test(raw);
   let tone='verify', label='Work setup not listed';
-  if(o.workMode==='hybrid-confirm'){tone='hybrid'; label='Hybrid listed ? confirm office days';}
-  else if(hybrid&&remote){tone='verify'; label='Remote / hybrid ? confirm';}
+  if(o.workMode==='hybrid-confirm'){tone='hybrid'; label='Hybrid listed - confirm office days';}
+  else if(hybrid&&remote){tone='verify'; label='Remote / hybrid - confirm';}
   else if(hybrid){tone='hybrid'; label='Hybrid';}
   else if(onsite&&!remote){tone='onsite'; label='On-site';}
-  else if(remote&&/\btravel\b/.test(raw)){tone='remote'; label='Remote ? travel';}
-  else if(remote&&/in[ -]person/.test(raw)){tone='remote'; label='Remote ? in-person events';}
+  else if(remote&&/\btravel\b/.test(raw)){tone='remote'; label='Remote - travel';}
+  else if(remote&&/in[ -]person/.test(raw)){tone='remote'; label='Remote - in-person events';}
   else if(remote){tone='remote'; label='Remote';}
   return '<span class="dad-work-mode '+tone+'"><span class="dad-work-label">Work setup</span> '+label+'</span>';
 }
@@ -3017,4 +3039,11 @@ document.addEventListener('DOMContentLoaded',()=>{
 .dad-work-label{font-size:.69rem;letter-spacing:.042em;text-transform:uppercase;opacity:.85}
 .dad-work-mode.remote{color:#c4ffdf;border-color:#72d7aa;background:#123c32}.dad-work-mode.hybrid{color:#ffe2a9;border-color:#dca75e;background:#3b2a1a}.dad-work-mode.onsite{color:#edddff;border-color:#b699dc;background:#38274c}.dad-work-mode.verify{color:#d8e4ff;border-color:#8e9ec6;background:#27334c}
 @media(max-width:500px){.dad-work-mode{font-size:.87rem}}
+</style><style>
+.ring-posting-source rect,.ring-source-chip{fill:#a6e4fb;background:#a6e4fb;color:#112737}
+.ring-posting-source text{fill:#112737;stroke:none;text-anchor:middle;font:800 11px system-ui,sans-serif}
+.ring-source-chip{display:inline-block;min-width:1.7rem;text-align:center;border-radius:4px;padding:.05rem .2rem;font-size:.72rem;font-weight:850}
+.ring-source-legend{display:flex;flex-wrap:wrap;gap:.4rem .8rem}
+.ring-source-legend>strong{font-size:.8rem}
+.ring-preview-source{font-size:.78rem;color:var(--accent);font-weight:750;margin-bottom:.2rem}
 </style></body></html>
