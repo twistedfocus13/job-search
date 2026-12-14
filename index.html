@@ -2889,7 +2889,11 @@ function dadAiPrepHTML(o,step,f){
  const btn=(action,label)=>'<button type="button" class="js-btn small" data-dad-prep="'+action+'">'+esc(label)+'</button>';
  const ai='<div class="js-row">'+btn('ai-copy','Copy prompt for ChatGPT')+'<a class="js-btn small" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT</a></div>';
  const box=(id,label,value,rows)=>'<label>'+label+'<textarea rows="'+rows+'" maxlength="30000" '+id+'>'+esc(value||'')+'</textarea></label>';
- if(step==='resume')return '<p><strong>1. Ask AI to tailor the whole resume.</strong> Copy the role-specific prompt, open ChatGPT, and attach the original resume there. The prompt does not include your resume.</p>'+ai+
+ if(step==='resume')return '<details class="dad-outreach-note"><summary>Build a resume bullet</summary><p>Build one bullet without changing the full resume.</p>'+
+ dadPrepField('action','What you did',f.action,'Led a cross-functional rollout',true)+dadPrepField('scope','Scope (optional)',f.scope,'Teams, budget, or business units')+
+ dadPrepField('result','Result you can support',f.result,'Reduced delays from ... to ...',true)+
+ '<div class="js-row">'+btn('bullet-build','Build bullet')+btn('bullet-copy','Copy bullet')+'</div>'+
+ box('data-prep-field="bulletOutput"','Editable bullet',f.bulletOutput,2)+'</details><p><strong>1. Ask AI to tailor the whole resume.</strong> Copy the role-specific prompt, open ChatGPT, and attach the original resume there. The prompt does not include your resume.</p>'+ai+
  '<p><strong>2. Compare and edit.</strong> Paste the original and the clean AI revision below. The editor keeps both only while this page is open.</p>'+
  box('data-prep-field="original"','Original resume text (for comparison)',f.original,6)+box('data-prep-output','Tailored resume (editable)',f.output,9)+
  '<div class="js-row">'+btn('resume-diff','Highlight changes')+btn('resume-print','Print / Save as PDF')+btn('copy','Copy clean resume')+'</div>'+
@@ -2921,6 +2925,19 @@ document.addEventListener('click',async e=>{
  if(action==='choose'){dadPrepSave(id,{...p,step:button.dataset.prepStep});box.outerHTML=dadPrepHTML(o);return;}
  if(action==='done'){dadPrepSave(id,{...p,done:{...(p.done||{}),[p.step]:!p.done?.[p.step]}});box.outerHTML=dadPrepHTML(o);return;}
  const output=box.querySelector('[data-prep-output]'),status=box.querySelector('[data-prep-status]');
+ if(action==='bullet-build'||action==='bullet-copy'){
+  const f=dadPrepInputs(id,p.step), field=box.querySelector('[data-prep-field="bulletOutput"]');
+  if(action==='bullet-build'){
+   const bullet=dadPrepDraft(o,'resume',f);
+   if(!bullet){status.textContent='Add what you did and a result you can support.';return;}
+   f.bulletOutput=field.value=bullet;status.textContent='Bullet ready. Your full resume is unchanged.';
+  }else{
+   if(!field.value.trim()){status.textContent='Build a bullet first.';return;}
+   try{await navigator.clipboard.writeText(field.value);status.textContent='Bullet copied.';}
+   catch{field.focus();field.select();status.textContent='Copy the highlighted bullet.';}
+  }
+  return;
+ }
  if(['ai-copy','email-example','resume-diff','resume-print'].includes(action)){
   const f=dadPrepInputs(id,p.step);
   if(action==='ai-copy'){
