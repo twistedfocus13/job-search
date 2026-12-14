@@ -2725,6 +2725,7 @@ function drawCard() {
       ${workArrangementBadge(o)}
       ${dadPostingFacts(o)}
     </div>
+    ${disclosure(o,'review','📌 Review')}<div class="js-row">${Object.entries(STAT).map(([k, v]) => `<button class="js-btn small${o.status === k ? ' on' : ''}" data-st="${k}">${v[0]}</button>`).join('')}</div></details>
     ${dadAgeCard(o)}
     ${pmoHTML(o)}
     <div class="co">${o.company ? '🏢 ' + esc(o.company) : '🏢 <i>company not added yet</i>'}${o.location ? ' · 📍 ' + esc(o.location) : ''} · ${esc(FAM[o.family][0])}</div>
@@ -2745,7 +2746,6 @@ function drawCard() {
     <div class="js-saved" id="saveMsg">${o.updated ? 'Last saved ' + esc(o.updated) + (o.by ? ' by ' + esc(o.by) : '') : ''}</div>
     ${disclosure(o,'fit','🎯 Fit')}<div class="js-row">${Object.entries(FITS).map(([k, t]) => `<button class="js-btn small${o.fit === k ? ' on' : ''}" data-fit="${k}">${t}</button>`).join('')}</div>
       <div class="js-row" style="margin-top:6px"><input type="text" class="grow" data-k="fitNote" value="${esc(o.fitNote)}" placeholder="Why this fit? (optional)"></div></details>
-    ${disclosure(o,'review','📌 Review')}<div class="js-row">${Object.entries(STAT).map(([k, v]) => `<button class="js-btn small${o.status === k ? ' on' : ''}" data-st="${k}">${v[0]}</button>`).join('')}</div></details>
     ${disclosure(o,'related','🧵 Related companies')}${relatedCompanyHTML(o)}</details>
     ${disclosure(o,'contacts','👤 Contacts')}
       <ul class="js-list">${(o.contacts || []).map((c, i) => `<li><b>${esc(c.name)}</b>${c.role ? ' · ' + esc(c.role) : ''}${c.how ? ' · ' + (/^https?:\/\//i.test(c.how) ? `<a href="${esc(c.how)}" target="_blank" rel="noopener noreferrer">profile</a>` : esc(c.how)) : ''}<button class="js-x" data-delc="${i}" title="Remove">✕</button></li>`).join('') || '<li class="js-sub">None yet.</li>'}</ul>
