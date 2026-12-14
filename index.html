@@ -3045,8 +3045,8 @@ function drawAct() {
   window.DadCertAct?.sync();
   const rows = D.openings.filter(o => !o.profileHidden && !dadJobAge(o).reason && o.status === 'act').map(o => ({o, f: nextStep(o)}))
     .sort((a, b) => ((a.f && a.f.due) || '9999').localeCompare((b.f && b.f.due) || '9999') || a.o.seq - b.o.seq);
-  $('#actList').innerHTML = rows.map(({o, f}) => `<li><div class="js-row" style="justify-content:space-between">
-      <div><b>${esc(o.title)}</b>${o.company ? ' · ' + esc(o.company) : ''} <span class="js-pill">${FITS[o.fit]}</span></div>
+  $('#actList').innerHTML = rows.map(({o, f}) => `<li class="dad-act-fit" data-dad-act-fit="${Object.hasOwn(FITS,o.fit)?o.fit:'unrated'}"><div class="js-row" style="justify-content:space-between">
+      <div><b>${esc(o.title)}</b>${o.company ? ' · ' + esc(o.company) : ''} <span class="js-pill dad-act-fit-badge">${Object.hasOwn(FITS,o.fit)?FITS[o.fit]:FITS.unrated}</span></div>
       <button class="js-btn small" data-open="${o.id}">Open card</button></div>
     ${dadPrepHTML(o)}
     <div class="step">${f ? `<label><input type="checkbox" data-actdone="${o.id}|${f.id}"> 👉 ${esc(f.text)}</label>
@@ -3450,8 +3450,8 @@ document.addEventListener('DOMContentLoaded',()=>{
 .js-web .ring-map .ring-hover-card.stretch{--ring-hover-fit:#ffa86b}
 .js-web .ring-map .ring-hover-card.unrated{--ring-hover-fit:#88a7bd}
 
-.js-web .ring-map .ring-fit-dot.strong{fill:#34d29a}.js-web .ring-map .ring-fit-dot.good{fill:#d6df64}
-.js-web .ring-map .ring-fit-dot.stretch{fill:#ffa86b}.js-web .ring-map .ring-fit-dot.unrated{fill:#88a7bd}
+.js-web .ring-map .ring-fit-dot.strong{fill:var(--dad-fit-strong)}.js-web .ring-map .ring-fit-dot.good{fill:var(--dad-fit-good)}
+.js-web .ring-map .ring-fit-dot.stretch{fill:var(--dad-fit-stretch)}.js-web .ring-map .ring-fit-dot.unrated{fill:var(--dad-fit-unrated)}
 .js-web .ring-map .ring-fit-dot{stroke:var(--card);stroke-width:2}
 .js-web .ring-map .ring-hover-card,.js-web .ring-map .ring-hover-card *{pointer-events:none}
 .js-web .ring-map .ring-hover-card .ring-job-label{fill-opacity:1;stroke:var(--ring-hover-fit,var(--accent));stroke-width:3}
@@ -3589,4 +3589,15 @@ body.dad-panel-dragging,body.dad-panel-dragging *{cursor:col-resize!important;us
 .dad-outreach-note,.dad-resume-diff{padding:.6rem .75rem;border:1px solid var(--line);border-radius:.5rem;margin:.55rem 0}
 .dad-resume-diff[hidden]{display:none}.dad-resume-diff>div{padding:.24rem .4rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .dad-diff-added{color:#cdfce0;background:#18392e}.dad-diff-removed{color:#ffd0d6;background:#482636;text-decoration:line-through}
+</style><style id="dad-act-fit-colors">:root{--dad-fit-strong:#34d29a;--dad-fit-good:#d6df64;--dad-fit-stretch:#ffa86b;--dad-fit-unrated:#88a7bd;}
+#actList > [data-dad-act-fit="strong"]{--job-fit:var(--dad-fit-strong)}
+#actList > [data-dad-act-fit="good"]{--job-fit:var(--dad-fit-good)}
+#actList > [data-dad-act-fit="stretch"]{--job-fit:var(--dad-fit-stretch)}
+#actList > [data-dad-act-fit="unrated"]{--job-fit:var(--dad-fit-unrated)}
+#actList > .dad-act-fit{border-left-color:var(--job-fit);background:var(--card);background:color-mix(in srgb,var(--job-fit) 8%,var(--card))}
+#actList .dad-act-fit-badge{border-color:var(--job-fit);color:var(--text);background:color-mix(in srgb,var(--job-fit) 15%,var(--bg));display:inline-flex;align-items:center;gap:.35em}
+#actList .dad-act-fit-badge::before{content:"";background:var(--job-fit);width:.56em;height:.56em;border-radius:50%;flex:none}
+#actList .dad-act-fit .dad-prep-work h4,#actList .dad-act-fit .step .none{color:var(--job-fit)}
+#actList .dad-act-fit .dad-prep-options .js-btn.on{background:var(--job-fit);border-color:var(--job-fit);color:#141426}
+#actList .dad-act-fit .js-btn:focus-visible{outline:2px solid var(--job-fit);outline-offset:2px}
 </style></body></html>
