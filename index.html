@@ -1107,7 +1107,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  };
 });
 })();</script>
-<header><strong>Dad's Job Search</strong><span> · Private review view</span><label id="dad-background-control" for="dad-background">Background <select id="dad-background"><option value="mountain">Mountain range</option><option value="coastal">Coastal town</option><option value="simple">Simple</option><option value="cyber">Cyber</option></select></label><button id="dad-lock-device" type="button" hidden>Lock this device</button><button id="dad-request-open" type="button">Write a note</button></header>
+<header><strong>Dad's Job Search</strong><span> · Private review view</span><label id="dad-background-control" for="dad-background">Background <select id="dad-background"><option value="mountain">Mountain range</option><option value="coastal">Coastal town</option><option value="simple">Simple</option><option value="cyber">Cyber</option></select></label><button id="dad-lock-device" type="button" hidden>Lock this device</button><button id="dad-request-open" type="button">Report an issue</button></header>
 <main>
 <style>
 #remote-board-links { margin:0 0 12px; }
@@ -3304,10 +3304,10 @@ load();
 </script>
 </main><dialog id="dad-request-modal" aria-labelledby="dad-request-heading"><form id="dad-request-form">
     
-    <h2 id="dad-request-heading">A note from Dad</h2>
+    <h2 id="dad-request-heading">Job Search issue</h2>
     <div class="dad-note-envelope"><span><b>To:</b> <span id="dad-note-to">My daughter</span></span><span><b>From:</b> Dad</span></div>
-    <p>Tell me what you spotted or what would make the search better. Your email app opens a draft for you to check and send.</p>
-    <label for="dad-request-category">What is this about?</label>
+    <p>Tell me what happened and what you want fixed. For now, the last step opens a draft in your email app.</p>
+    <label for="dad-request-category">Issue type</label>
     <select id="dad-request-category" required><option>New jobs or companies</option><option>Job outside my commute zone</option><option>Filters or layout</option><option>Question or issue</option><option>Other</option></select>
     <div id="dad-zone-note" hidden>
       <label for="dad-note-job">Which job came up?</label>
@@ -3318,8 +3318,9 @@ load();
       <div id="dad-note-office-row" hidden><label for="dad-note-office">Office city and state</label><input id="dad-note-office" maxlength="80" placeholder="City, VA" autocomplete="off"></div>
       <small>Remote jobs are unaffected by an office-city preference. The preference is recorded after you send the email.</small>
     </div>
-    <label for="dad-request-title">Subject</label><input id="dad-request-title" required maxlength="80" placeholder="Example: More remote healthcare roles">
-    <label for="dad-request-details">Your note</label><textarea id="dad-request-details" maxlength="500" placeholder="What would you like me to know?"></textarea>
+    <label for="dad-request-title">Issue summary</label><input id="dad-request-title" required maxlength="80" placeholder="Example: Hybrid posting is outside my commute zone">
+    <label for="dad-request-details">What happened?</label><textarea id="dad-request-details" maxlength="280" placeholder="Tell me what you saw."></textarea>
+    <div id="dad-issue-change-row"><label for="dad-issue-change">What should change?</label><textarea id="dad-issue-change" maxlength="175" placeholder="Tell me what would fix it."></textarea></div>
     <p id="dad-request-status" role="status" aria-live="polite"></p><div class="js-row"><button type="submit">Open email draft</button><button type="button" id="dad-request-close">Close</button></div>
 </form></dialog><style>
 body.dad-share > header{position:sticky;top:0;z-index:120;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 3px 14px #0004}
@@ -3371,7 +3372,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
  const el=id=>document.getElementById(id), dialog=el('dad-request-modal'), form=el('dad-request-form'), open=el('dad-request-open'), close=el('dad-request-close');
  if(!dialog||!form||!open||!close)return;
- const cat=el('dad-request-category'), list=el('dad-note-job'), zone=el('dad-zone-note'), pref=el('dad-note-future'), office=el('dad-note-office'), title=el('dad-request-title'), note=el('dad-request-details'), status=el('dad-request-status');
+ const cat=el('dad-request-category'), list=el('dad-note-job'), zone=el('dad-zone-note'), pref=el('dad-note-future'), office=el('dad-note-office'), title=el('dad-request-title'), note=el('dad-request-details'), change=el('dad-issue-change'), status=el('dad-request-status');
  const zoneType='Job outside my commute zone', cityPref='Avoid this office city for hybrid or on-site jobs';
  const cats=['New jobs or companies',zoneType,'Filters or layout','Question or issue','Other'];
  const flat=(x,max)=>Array.from(String(x||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim()).slice(0,max).join('');
@@ -3384,6 +3385,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   zone.hidden=!isZone; list.required=isZone; list.disabled=!isZone;
   el('dad-note-office-row').hidden=!city; office.required=city; office.disabled=!city;
   note.required=!isZone;
+  change.required=!isZone;change.disabled=isZone;
+  el('dad-issue-change-row').hidden=isZone;
   el('dad-note-location').textContent=job?.location?'Listed location: '+flat(job.location,160):'';
   if(!title.value||title.value===automaticSubject){automaticSubject=isZone&&job?flat('Outside my zone: '+job.title,80):'';title.value=automaticSubject;}
  }
@@ -3400,29 +3403,30 @@ document.addEventListener('DOMContentLoaded',()=>{
   list.value=map.has(previous)?previous:map.has(String(snapshot.selected))?String(snapshot.selected):'';
   const person=firstName();
   el('dad-note-to').textContent=person||'My daughter';
-  el('dad-request-heading').textContent=person?'A note to '+person:'A note from Dad';
+  el('dad-request-heading').textContent='Job Search issue';
   sync();dialog.showModal();
  };
  close.onclick=()=>dialog.close();
  cat.onchange=list.onchange=pref.onchange=sync;
  form.onsubmit=e=>{
   e.preventDefault();
-  const to=addr(), category=cat.value, subject=flat(title.value,80), detail=flat(note.value,500), isZone=category===zoneType, job=selected(), city=flat(office.value,80), wantsCity=isZone&&pref.value==='city';
+  const to=addr(), category=cat.value, subject=flat(title.value,80), detail=flat(note.value,280), fix=flat(change.value,175), isZone=category===zoneType, job=selected(), city=flat(office.value,80), wantsCity=isZone&&pref.value==='city';
   if(!document.body.classList.contains('unlocked')||!/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(to)){status.textContent='Could not open the draft. Try reopening the dashboard.';return;}
-  if(!cats.includes(category)||!subject||(!isZone&&!detail)||isZone&&!job){status.textContent='Choose a topic and add a subject, note, or listing as needed.';return;}
+  if(!cats.includes(category)||!subject||(!isZone&&(!detail||!fix))||isZone&&!job){status.textContent='Choose an issue type and add the requested details.';return;}
   if(wantsCity&&!/^.{2,65},\s*[A-Za-z]{2}$/.test(city)){status.textContent='Enter the office city and two-letter state, like Richmond, VA.';office.focus();return;}
   let posting='';
   if(isZone){try{const u=new URL(job.url);if(u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<320)posting=u.href;}catch{}}
   const prefLine=wantsCity?cityPref:'Skip just this listing';
   const jobLabel=isZone?flat([job.title,job.company].filter(Boolean).join(' at '),180):'';
   const loc=isZone?flat(job.location,150):'';
-  const personal=isZone?['This listing came up outside my commute zone: '+jobLabel+'.',loc?'The posting lists '+loc+'.':'',wantsCity?'Please skip hybrid or on-site jobs that require this office city: '+city+'.':'Please skip this listing in future searches.',detail].filter(Boolean).join('\r\n\r\n'):detail;
-  const zoneData=isZone?['Listing: '+jobLabel,'Posting: '+posting,'Listed location: '+loc,'Future preference: '+prefLine,'Office city/state: '+(wantsCity?city:''),'Note: '+detail].join('\r\n'):detail;
+  const issueText='What happened: '+detail+'\r\nWhat should change: '+fix;
+  const personal=isZone?['This listing came up outside my commute zone: '+jobLabel+'.',loc?'The posting lists '+loc+'.':'',wantsCity?'Please skip hybrid or on-site jobs that require this office city: '+city+'.':'Please skip this listing in future searches.',detail].filter(Boolean).join('\r\n\r\n'):issueText;
+  const zoneData=isZone?['Listing: '+jobLabel,'Posting: '+posting,'Listed location: '+loc,'Future preference: '+prefLine,'Office city/state: '+(wantsCity?city:''),'Note: '+detail].join('\r\n'):issueText;
   const machine=['DAD JOB SEARCH REQUEST / v2','Category: '+category,'Title: '+subject,'Details: '+zoneData,'END DAD JOB SEARCH REQUEST'].join('\r\n');
   const person=firstName(), hello=person?'Hi '+person+',':'Hi,';
   const body=[hello,personal,'Dad',machine].join('\r\n\r\n');
   const uri='mailto:'+to+'?subject='+encodeURIComponent('[Dad Job Search Request]')+'&body='+encodeURIComponent(body);
-  status.textContent='Your draft is ready. Tap Send in your email app to deliver your note.';
+  status.textContent='Your report is ready. Tap Send in your email app to submit the issue.';
   window.location.href=uri;
  };
 
@@ -3704,4 +3708,4 @@ body.dad-panel-dragging,body.dad-panel-dragging *{cursor:col-resize!important;us
 #dad-request-modal #dad-zone-note:not([hidden]),#dad-note-office-row:not([hidden]){display:grid;gap:.45rem}
 #dad-request-modal #dad-zone-note:not([hidden]){background:#2a2442;padding:.65rem;border-radius:.6rem}
 #dad-request-modal #dad-zone-note small{line-height:1.4;color:#ddd1ed}
-</style></body></html>
+</style><style id="dad-actionable-issue">#dad-issue-change-row:not([hidden]){display:grid;gap:.4rem}#dad-request-modal #dad-issue-change{min-height:4rem}</style></body></html>
