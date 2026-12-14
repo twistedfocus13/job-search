@@ -971,6 +971,7 @@ window.fetch = async (url, opt = {}) => {
   if (url === '/api/job-search/save' && base.some(o => o.id === b.id)) {
     const fields = Array.isArray(b.reviewFields) && b.reviewFields.length ? b.reviewFields : Object.keys(b);
     for (const k of fields) if (KEEP.has(k) && k in b) cur[k] = b[k];
+    if(fields.some(k=>KEEP.has(k)&&k!=='isNew'))cur.reviewUpdatedAt=Date.now();
     L[b.id] = cur; keep(L);
     return json({ok: true, profile: 'Dad', opening: merged().find(o => o.id === b.id)});
   }
@@ -1019,7 +1020,7 @@ function start(payload) {
     const st = old[c.id] === 'skipped' ? 'skip' : old[c.id];
     if (st && st !== 'unreviewed' && !(L[c.id] || {}).status) L[c.id] = Object.assign(L[c.id] || {}, {status: st});
     return {id: String(c.id), title: c.title || '', company: c.company || '', location: c.location || '', url: c.url || '',
-      salary: c.salary || '', fit: c.fit || 'unrated', family: c.family || family(c.title), src: src(c.url), seq: i + 1, isNew: !!c.isNew, found: c.found || '', workMode: c.workMode || '',
+      salary: c.salary || '', fit: c.fit || 'unrated', family: c.family || family(c.title), src: src(c.url), seq: i + 1, isNew: !!c.isNew, found: c.found || '', verifiedAt: c.verifiedAt || '', workMode: c.workMode || '',
       status: 'unreviewed', notes: '', contacts: [], followups: []};
   });
   keep(L);
@@ -1391,11 +1392,11 @@ Object.defineProperty(globalThis,'PMOCompanyIntel',{value:Object.freeze({get,quo
         <option value="interested">💙 Interested</option>
         <option value="act">⚡ Act on this</option>
         <option value="hidden">Hidden in this profile</option>
-        <option value="skip">⏭️ Skip</option>
+        <option value="skip" hidden>⏭️ Skip</option>
       </select></label>
       <button class="js-btn small" id="medBtn" title="Hospitals, health insurers, pharma, clinical research"></button>
     </div>
-    <div class="js-main" id="dad-panel-layout">
+    <div class="dad-age-toolbar"><label><input type="checkbox" id="dad-age-fade"> Fade by age</label><small>Rings: 20% more transparent each day. Day 5 gives you a warning.</small></div><div id="dad-age-warning" class="dad-age-warning" hidden></div><div class="js-main" id="dad-panel-layout">
       <div id="dad-panel-divider" tabindex="0" role="separator" aria-label="Resize job map and details" aria-controls="job-map-overview card" aria-orientation="vertical" title="Drag left or right to resize. Double-click to reset."></div>
       <div class="js-panel js-web" id="job-map-overview">
         <div class="js-map-head">
@@ -1416,7 +1417,7 @@ Object.defineProperty(globalThis,'PMOCompanyIntel',{value:Object.freeze({get,quo
       </div>
       <div class="js-panel js-card" id="card" role="region" aria-label="Job details" tabindex="0"><div class="js-empty">Select a job in the web to open its card.</div></div>
     </div>
-    <details class="js-panel js-guide" style="margin-top:14px">
+    <details class="js-panel dad-archive" id="dad-archive" open><summary>Archive (<span id="dad-archive-count">0</span>)</summary><p class="js-sub">Skipped and older unchecked jobs stay here. Open any nameplate to review or restore it.</p><div id="dad-archive-list" class="dad-archive-list"></div><span id="dad-archive-announcement" class="dad-cert-sr" role="status"></span></details><details class="js-panel js-guide" style="margin-top:14px">
       <summary><b>📏 How fit is judged (from Dad's LinkedIn profile)</b></summary>
       <ul>
         <li><b>Strong fit:</b> PMO Director, Enterprise PMO or IT PMO leadership that clearly owns a portfolio, governance and
@@ -1902,7 +1903,7 @@ async function save(o, quiet=false, field=null, profile=who) {
     if(who!==profile)return j.opening;
     const current=byId(j.opening.id);
     if(!current)D.openings.push(j.opening);
-    else if(field){current[field]=j.opening[field];current.by=j.opening.by;}
+    else if(field){current[field]=j.opening[field];current.by=j.opening.by;current.reviewUpdatedAt=j.opening.reviewUpdatedAt;}
     else Object.assign(current,j.opening);
     const m = $('#saveMsg');
     if (m) { m.className = 'js-saved ok'; m.textContent = '✅ Saved ' + new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); }
@@ -1945,8 +1946,91 @@ function drawMed() {
   b.textContent = medOn ? `🏥 Medical jobs: shown (${n})` : `🏥 Medical jobs: hidden (${n})`;
   b.classList.toggle('on', !medOn);
 }
+const DAD_AGE_DAY=86400000, dadArchiveKey='dad-job-archive-v1', dadFadeKey='dad-job-fade-v1';
+let dadArchiveState={},dadFade=true,dadAgeSignature='';
+try{dadArchiveState=JSON.parse(localStorage.getItem(dadArchiveKey)||'{}')||{};dadFade=localStorage.getItem(dadFadeKey)!=='off';}catch{}
+const dadDate=value=>{
+ if(!value)return 0;
+ if(typeof value==='number')return Number.isFinite(value)&&value>0?value:0;
+ if(/^\d{4}-\d{2}-\d{2}$/.test(value)){const [y,m,d]=value.split('-').map(Number);return +new Date(y,m-1,d);}
+ return Date.parse(value)||0;
+};
+const dadMeta=o=>Object.hasOwn(dadArchiveState,o.id)?dadArchiveState[o.id]||{}:{};
+const dadAgeBase=(o,m)=>Math.max(dadDate(o.found),dadDate(o.verifiedAt),dadDate(m.checked),dadDate(m.restored),dadDate(m.firstSeen));
+let dadArchiveStorageOK=true;
+function dadSaveMeta(id,m){
+ const next={...dadArchiveState,[id]:m};
+ try{localStorage.setItem(dadArchiveKey,JSON.stringify(next));dadArchiveStorageOK=true;}catch{dadArchiveStorageOK=false;}
+ dadArchiveState=next;
+}
+function dadJobAge(o,now=Date.now()){
+ let m=dadMeta(o),since=dadAgeBase(o,m);
+ if(!since){m={...m,firstSeen:now};dadSaveMeta(o.id,m);since=now;}
+ const days=Math.max(0,Math.floor((now-since)/DAD_AGE_DAY));
+ const reason=o.status==='skip'?'Skipped':m.archived?'Archived manually':days>=5?'Not checked for 5 days':'';
+ const updated=Math.max(dadDate(o.found),dadDate(o.verifiedAt),dadDate(o.reviewUpdatedAt),dadDate(m.checked),dadDate(m.restored),dadDate(m.firstSeen));
+ return {days,day:days+1,reason,updated,warning:!reason&&days===4,opacity:dadFade?Math.max(.2,1-days*.2):1};
+}
+function dadAgeText(stamp,now=Date.now()){
+ const hours=Math.max(0,Math.floor((now-stamp)/3600000));
+ if(hours<1)return 'less than an hour ago';
+ if(hours<24)return hours+' hour'+(hours===1?'':'s')+' ago';
+ const days=Math.floor(hours/24);return days+' day'+(days===1?'':'s')+' ago';
+}
+function dadAgeCard(o){
+ const a=dadJobAge(o);
+ const label=a.reason?'In Archive: '+a.reason:a.warning?'Day 5: check the posting or archive it today.':'Day '+a.day+' since this listing was added or checked.';
+ const checked='<button type="button" class="js-btn small" data-dad-archive-action="check">Mark checked open</button>';
+ const other=a.reason?'<button type="button" class="js-btn small" data-dad-archive-action="restore">Restore for review</button>':'<button type="button" class="js-btn small" data-dad-archive-action="archive">Archive now</button>';
+ return '<section class="dad-age-card'+(a.warning?' dad-age-warning':'')+'"><strong>'+esc(label)+'</strong><div class="js-row">'+checked+other+'</div><small>Mark checked only after confirming the employer is still accepting applications.</small></section>';
+}
+function drawDadArchive(){
+ const list=$('#dad-archive-list'),warning=$('#dad-age-warning'), count=$('#dad-archive-count');
+ if(!list||!warning||!count)return;
+ const rows=D.openings.filter(o=>!o.profileHidden).map(o=>({o,a:dadJobAge(o)}));
+ const archived=rows.filter(x=>x.a.reason).sort((a,b)=>b.a.updated-a.a.updated);
+ const due=rows.filter(x=>x.a.warning);
+ dadAgeSignature=rows.map(x=>[x.o.id,x.a.day,x.a.reason].join(':')).join('|');
+ count.textContent=String(archived.length);
+ list.innerHTML=archived.length?archived.map(({o,a})=>'<button type="button" class="dad-archive-plate" data-dad-archive-open="'+esc(o.id)+'"><strong>'+esc(o.title)+'</strong><span>'+esc(o.company||'Company not listed')+'</span><small>'+esc(a.reason)+' &middot; Updated '+esc(dadAgeText(a.updated))+'</small></button>').join(''):'<p class="js-sub">No archived jobs yet.</p>';
+ warning.hidden=!due.length;
+ warning.innerHTML=due.length?'<strong>Day 5: '+due.length+' '+(due.length===1?'job needs':'jobs need')+' a check</strong><p>Confirm the posting is open or archive it now. Unchecked jobs move after five full days.</p><div class="dad-age-due">'+due.map(({o})=>'<button type="button" class="js-btn small" data-dad-archive-open="'+esc(o.id)+'">'+esc(o.title)+' &middot; '+esc(o.company||'Company not listed')+'</button>').join('')+'</div>':'';
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest?.('[data-dad-archive-open],[data-dad-archive-action]');if(!b)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(b.hasAttribute('data-dad-archive-open')){
+  const o=byId(b.dataset.dadArchiveOpen);if(!o)return;
+  sel=o.id;view='web';draw();
+  const details=$('#card');details.scrollIntoView({block:'nearest'});details.focus({preventScroll:true});return;
+ }
+ const o=byId(sel);if(!o)return;
+ const action=b.dataset.dadArchiveAction, now=Date.now(), m={...dadMeta(o)};
+ if(action==='archive')m.archived=true;
+ else if(action==='check'){m.checked=now;delete m.archived;}
+ else if(action==='restore'){m.restored=now;delete m.archived;}
+ else return;
+ if(action!=='archive'&&o.status==='skip'){
+  const before=o.status;o.status='unreviewed';
+  if(!await save(o,true,'status')){o.status=before;return;}
+ }
+ dadSaveMeta(o.id,m);draw();
+ const note=$('#dad-archive-announcement');
+ note.textContent=dadArchiveStorageOK?(action==='archive'?'Moved to Archive.':action==='check'?'Marked checked open.':'Restored for review.'):'Changed for this visit only. Browser storage is unavailable.';
+},true);
+const dadFadeControl=$('#dad-age-fade');
+dadFadeControl.checked=dadFade;
+dadFadeControl.addEventListener('change',()=>{
+ dadFade=dadFadeControl.checked;try{localStorage.setItem(dadFadeKey,dadFade?'on':'off');}catch{}drawWeb();
+});
+setInterval(()=>{
+ if(document.hidden||!D.openings.length)return;
+ const next=D.openings.filter(o=>!o.profileHidden).map(o=>{const a=dadJobAge(o);return [o.id,a.day,a.reason].join(':');}).join('|');
+ if(next!==dadAgeSignature)draw();
+},60000);
+
 function shown() {
-  return D.openings.filter(o => (filt==='hidden' ? o.profileHidden : !o.profileHidden && (filt==='all' ? o.status!=='skip' : o.status===filt)) && (!srcF || srcOf(o) === srcF) && (medOn || !isMed(o)))
+  return D.openings.filter(o => (filt==='hidden' ? o.profileHidden : !o.profileHidden && !dadJobAge(o).reason && (filt==='all' ? o.status!=='skip' : o.status===filt)) && (!srcF || srcOf(o) === srcF) && (medOn || !isMed(o)))
     .sort((a, b) => a.seq - b.seq);
 }
 
@@ -1958,12 +2042,12 @@ function draw() {
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   $('#showFilt').value = filt;
   $('#srcFilt').value = srcF;
-  const nAct = D.openings.filter(o => !o.profileHidden && o.status === 'act').length;
+  const nAct = D.openings.filter(o => !o.profileHidden && !dadJobAge(o).reason && o.status === 'act').length;
   $('#actN').textContent = nAct ? '(' + nAct + ')' : '';
   $('#webView').hidden = view !== 'web';
   $('#actView').hidden = view !== 'act';
   $('#fiscalView').hidden = view !== 'fiscal';
-  drawMed(); drawWeb(); drawCard(); drawAct(); drawFeed(); drawSet(); drawStockTape();
+  drawMed(); drawWeb(); drawCard(); drawDadArchive(); drawAct(); drawFeed(); drawSet(); drawStockTape();
 }
 
 function drawFeed() {
@@ -2523,7 +2607,7 @@ function drawClassicRings(ops) {
     const st=STAT[o.status]||STAT.unreviewed,q=quoteForPlate(o.company), source=ringPostingSource(o);
     const summary=(fresh?'New job: ':'')+o.title+(o.company?' at '+o.company:'')+', '+FITS[fit]+', '+st[0]+', posted on '+source.name+(q?', stock '+q.text+' as of '+q.asOf:'');
     edges.push(`<line class="ln" x1="0" y1="0" x2="${x}" y2="${y}"/><line class="ln ring-label-wire" x1="${x}" y1="${y}" x2="${nearX}" y2="${nearY}"/>`);
-    labels.push(`<g class="op${o.id===sel?' sel':''}" role="button" tabindex="0" data-op="${esc(o.id)}" data-ring-job aria-label="${esc(summary)}" aria-pressed="${o.id===sel}">
+    labels.push(`<g class="op${o.id===sel?' sel':''}" role="button" tabindex="0" data-op="${esc(o.id)}" data-ring-job style="--dad-freshness:${dadJobAge(o).opacity}" aria-label="${esc(summary+(dadJobAge(o).warning?", Day 5, check or archive":""))}" aria-pressed="${o.id===sel}">
       <circle class="ring-fit-dot ${fit}" cx="${x}" cy="${y}" r="${o.id===sel?11:9}"/><g class="ring-card-face ${fit}">
       <rect class="ring-job-label" x="${xx}" y="${yy}" width="${w}" height="${h}" rx="6"/>
       <g class="ring-posting-source" aria-hidden="true"><rect x="${xx+5}" y="${yy+4}" width="31" height="18" rx="4"/><text x="${xx+20.5}" y="${yy+17}">${esc(source.code)}</text></g>
@@ -2623,6 +2707,7 @@ function drawCard() {
       ${jobPayHTML(o)}
       ${workArrangementBadge(o)}
     </div>
+    ${dadAgeCard(o)}
     ${pmoHTML(o)}
     <div class="co">${o.company ? '🏢 ' + esc(o.company) : '🏢 <i>company not added yet</i>'}${o.location ? ' · 📍 ' + esc(o.location) : ''} · ${esc(FAM[o.family][0])}</div>
     ${globalThis.PMOCompanyIntel?.get(o) ? globalThis.PMOCompanyIntel.render(o) : stockHTML(o.company)}
@@ -2699,7 +2784,7 @@ async function loadGlance(id, refresh) {
 
 function drawAct() {
   window.DadCertAct?.sync();
-  const rows = D.openings.filter(o => !o.profileHidden && o.status === 'act').map(o => ({o, f: nextStep(o)}))
+  const rows = D.openings.filter(o => !o.profileHidden && !dadJobAge(o).reason && o.status === 'act').map(o => ({o, f: nextStep(o)}))
     .sort((a, b) => ((a.f && a.f.due) || '9999').localeCompare((b.f && b.f.due) || '9999') || a.o.seq - b.o.seq);
   $('#actList').innerHTML = rows.map(({o, f}) => `<li><div class="js-row" style="justify-content:space-between">
       <div><b>${esc(o.title)}</b>${o.company ? ' · ' + esc(o.company) : ''} <span class="js-pill">${FITS[o.fit]}</span></div>
@@ -2848,7 +2933,7 @@ document.addEventListener('click', e => {
     drawWeb();drawCard();return;
   }
   if (t.dataset.fit) { o.fit = t.dataset.fit; drawWeb(); drawCard(); save(o,false,'fit'); return; }  // node moves, card stays open
-  if (t.dataset.st) { o.status = t.dataset.st; draw(); save(o,false,'status'); return; }
+  if (t.dataset.st) { o.status = t.dataset.st; draw(); save(o,false,'status').then(drawDadArchive); return; }
   if (t.id === 'cAdd') {
     const name = $('#cName').value.trim(); if (!name) { $('#cName').focus(); return; }
     o.contacts = [...(o.contacts || []), {name, role: $('#cRole').value.trim(), how: $('#cHow').value.trim()}];
@@ -3207,4 +3292,18 @@ body.dad-panel-dragging,body.dad-panel-dragging *{cursor:col-resize!important;us
  if('ResizeObserver'in window)new ResizeObserver(apply).observe(layout);
  apply();
 })();
-</script></body></html>
+</script><style id="dad-job-archive-v1">
+.js-web .ring-map [data-ring-job]:not(.sel)>.ring-card-face,.js-web .ring-map [data-ring-job]:not(.sel)>.ring-fit-dot{opacity:var(--dad-freshness,1)}
+.js-web .ring-map [data-ring-job]:is(:hover,:focus)>.ring-card-face,.js-web .ring-map [data-ring-job]:is(:hover,:focus)>.ring-fit-dot{opacity:1}
+.dad-age-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:.45rem 0 .75rem}
+.dad-age-toolbar small,.dad-age-card small,.dad-archive-plate small{color:var(--muted)}
+.dad-age-card,.dad-age-warning{border:1px solid var(--line);border-radius:10px;padding:.65rem .8rem;margin:.65rem 0}
+.dad-age-warning{background:#3b2b1c;color:#ffebb8;border-color:#c49856}
+.dad-age-warning p{margin:.25rem 0 .5rem}
+.dad-age-card .js-row,.dad-age-due{display:flex;flex-wrap:wrap;gap:.35rem;margin:.3rem 0}
+.dad-archive{margin-top:.9rem}.dad-archive summary{cursor:pointer;font-weight:800}
+.dad-archive-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem;margin-top:.7rem}
+.dad-archive-plate{display:grid;gap:.18rem;text-align:left;background:var(--bg);color:var(--text);border:1px solid var(--line);padding:.55rem .65rem;border-radius:.55rem;cursor:pointer;font:inherit;overflow-wrap:anywhere}
+.dad-archive-plate:is(:hover,:focus-visible){border-color:var(--accent)}
+.dad-archive-plate span,.dad-archive-plate small{font-size:.8rem}
+</style></body></html>
