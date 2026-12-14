@@ -1395,7 +1395,8 @@ Object.defineProperty(globalThis,'PMOCompanyIntel',{value:Object.freeze({get,quo
       </select></label>
       <button class="js-btn small" id="medBtn" title="Hospitals, health insurers, pharma, clinical research"></button>
     </div>
-    <div class="js-main">
+    <div class="js-main" id="dad-panel-layout">
+      <div id="dad-panel-divider" tabindex="0" role="separator" aria-label="Resize job map and details" aria-controls="job-map-overview card" aria-orientation="vertical" title="Drag left or right to resize. Double-click to reset."></div>
       <div class="js-panel js-web" id="job-map-overview">
         <div class="js-map-head">
           <div>
@@ -3148,5 +3149,62 @@ window.addEventListener('scroll',soon,{passive:true});
 window.addEventListener('resize',soon);
 if(header&&'ResizeObserver'in window)new ResizeObserver(soon).observe(header);
 soon();
+})();
+</script><style id="dad-panel-resize-v1">
+#dad-panel-divider{display:none}
+@media(min-width:981px){
+.dad-share #dad-panel-layout{position:relative;grid-template-columns:minmax(0,var(--dad-map-width,2fr)) minmax(0,1fr)}
+#dad-panel-divider{display:block;position:absolute;z-index:8;top:0;bottom:0;left:var(--dad-divider-x,66%);width:32px;transform:translateX(-50%);cursor:col-resize;touch-action:none;user-select:none;outline:none}
+#dad-panel-divider::before{content:"";position:absolute;top:5px;bottom:5px;left:15px;width:2px;background:var(--muted);opacity:.38;border-radius:4px}
+#dad-panel-divider::after{content:"\2194";position:absolute;top:46px;left:16px;transform:translate(-50%,-50%);color:var(--text);font-weight:800;font-size:15px;text-align:center;line-height:26px;width:24px;height:26px;border:1px solid var(--muted);border-radius:7px;background:var(--card)}
+#dad-panel-divider:is(:hover,:focus-visible,[data-dragging])::before{background:var(--accent);opacity:1}
+#dad-panel-divider:is(:hover,:focus-visible,[data-dragging])::after{border-color:var(--accent);color:var(--accent)}
+body.dad-panel-dragging,body.dad-panel-dragging *{cursor:col-resize!important;user-select:none!important}
+}
+</style><script>
+(()=>{
+ const layout=document.getElementById('dad-panel-layout'), bar=document.getElementById('dad-panel-divider');
+ const wide=matchMedia('(min-width:981px)'), key='dad-job-panel-split-v1', defaultRatio=2/3;
+ let ratio=defaultRatio,target=ratio,drag=null;
+ try{const saved=Number(localStorage.getItem(key));if(saved>0&&saved<1)target=saved;}catch{}
+ function apply(){
+  if(!wide.matches||!layout.clientWidth)return;
+  const gap=parseFloat(getComputedStyle(layout).columnGap)||18, available=layout.clientWidth-gap;
+  const min=Math.max(340,available*.35), max=Math.min(available-320,available*.77);
+  const map=Math.min(max,Math.max(min,target*available));
+  ratio=map/available;
+  layout.style.setProperty('--dad-map-width',map+'px');
+  layout.style.setProperty('--dad-divider-x',(map+gap/2)+'px');
+  bar.setAttribute('aria-valuemin',Math.round(100*min/available));
+  bar.setAttribute('aria-valuemax',Math.round(100*max/available));
+  bar.setAttribute('aria-valuenow',Math.round(100*ratio));
+  bar.setAttribute('aria-valuetext',Math.round(100*ratio)+' percent of the available width for the job map');
+ }
+ const save=()=>{try{localStorage.setItem(key,String(ratio));}catch{}};
+ bar.addEventListener('pointerdown',e=>{
+  if(!wide.matches||drag||e.button!==0)return;
+  e.preventDefault();bar.focus({preventScroll:true});bar.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,start:ratio};
+  bar.setAttribute('data-dragging','');document.body.classList.add('dad-panel-dragging');
+ });
+ bar.addEventListener('pointermove',e=>{
+  if(drag?.id!==e.pointerId)return;
+  const gap=parseFloat(getComputedStyle(layout).columnGap)||18;
+  target=drag.start+(e.clientX-drag.x)/(layout.clientWidth-gap);apply();
+ });
+ function finish(e){
+  if(drag?.id!==e.pointerId)return;
+  drag=null;target=ratio;bar.removeAttribute('data-dragging');document.body.classList.remove('dad-panel-dragging');save();
+ }
+ for(const evt of ['pointerup','pointercancel','lostpointercapture'])bar.addEventListener(evt,finish);
+ bar.addEventListener('dblclick',()=>{target=defaultRatio;apply();save();});
+ bar.addEventListener('keydown',e=>{
+  const actions={ArrowLeft:ratio-.035,ArrowRight:ratio+.035,Home:0,End:1,Enter:defaultRatio};
+  if(!Object.hasOwn(actions,e.key))return;
+  e.preventDefault();target=actions[e.key];apply();target=ratio;save();
+ });
+ window.addEventListener('resize',apply);
+ if('ResizeObserver'in window)new ResizeObserver(apply).observe(layout);
+ apply();
 })();
 </script></body></html>
