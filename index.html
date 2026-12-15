@@ -2207,6 +2207,9 @@ const cable = (a, b, sag) => `M${a[0]},${a[1]} Q${Math.round((a[0] + b[0]) / 2)}
 
 // Per-browser view preferences; job records are not changed by dragging.
 const ideaStorage='js-idea-layout-v2';
+const dadPhoneUI=()=>matchMedia('(max-width:700px), (any-pointer:coarse) and (max-width:1100px)').matches;
+const dadIdeaStorageKey=()=>profileKey(ideaStorage+(dadPhoneUI()?'-phone':''));
+let dadPhoneArrange=false;
 const oldIdeaStorage='js-idea-layout-v1';
 const pair = v => Array.isArray(v) && v.length===2 && v.every(n=>Number.isFinite(n) && Math.abs(n)<=50000);
 const ideaZoomLevels=[.5,.67,.8,1,1.25,1.5,1.75,2,2.5,3];
@@ -2214,8 +2217,8 @@ let ideaPan=[0,0], ideaZoom=1, ideaOffsets=new Map(), ideaCollapsed=new Set();
 function readIdeaLayout() {
   ideaPan=[0,0];ideaZoom=1;ideaOffsets=new Map();ideaCollapsed=new Set();
 try {
-  const current=localStorage.getItem(profileKey(ideaStorage));
-  const saved=JSON.parse(current||localStorage.getItem(profileKey(oldIdeaStorage))||'null');
+  const current=localStorage.getItem(dadIdeaStorageKey());
+  const saved=JSON.parse(current||(!dadPhoneUI()&&localStorage.getItem(profileKey(oldIdeaStorage)))||'null');
   // Only folded branches carry over from the old single-column arrangement.
   if (saved && Array.isArray(saved.collapsed)) ideaCollapsed=new Set(saved.collapsed.filter(f=>Object.hasOwn(FITS,f)));
   if (saved && current) {
@@ -2227,7 +2230,7 @@ try {
 }
 readIdeaLayout();
 function saveIdeaLayout() {
-  try {localStorage.setItem(profileKey(ideaStorage),JSON.stringify({pan:ideaPan,zoom:ideaZoom,offsets:[...ideaOffsets],collapsed:[...ideaCollapsed]}));} catch {}
+  try {localStorage.setItem(dadIdeaStorageKey(),JSON.stringify({pan:ideaPan,zoom:ideaZoom,offsets:[...ideaOffsets],collapsed:[...ideaCollapsed]}));} catch {}
 }
 const ideaTranslate=([x,y])=>`translate(${x} ${y})`;
 const ideaTransform=()=>`${ideaTranslate(ideaPan)} scale(${ideaZoom})`;
@@ -2317,6 +2320,15 @@ function bindIdeaDrag(stage,wireAnchors,related=[],relatedNodes=[]) {
   const clearMagnifier=bindIdeaMagnifier(stage,svg);
   let gesture=null, suppressClick=false;
   const toolbar=$('#web');
+  const mode=toolbar.querySelector('#dad-phone-move'), hint=toolbar.querySelector('#dad-idea-tip');
+  function phoneMode(){
+    const on=dadPhoneUI()&&dadPhoneArrange;
+    stage.classList.toggle('dad-arranging',on);
+    if(mode){mode.setAttribute('aria-pressed',String(on));mode.textContent=on?'Done moving':'Move blocks';}
+    if(hint&&dadPhoneUI())hint.textContent=on?'Drag a block to move it, or drag empty space to pan. Tap Done moving to scroll and open jobs.':'Swipe to scroll. Tap a job to open it, or tap Move blocks to rearrange the map.';
+  }
+  mode?.addEventListener('click',()=>{dadPhoneArrange=!dadPhoneArrange;clearMagnifier();phoneMode();});
+  phoneMode();
   const minus=toolbar.querySelector('#idea-zoom-out'), plus=toolbar.querySelector('#idea-zoom-in'), percent=toolbar.querySelector('#idea-zoom-reset');
   const updateZoomUI=()=>{
     clearMagnifier();
@@ -2349,8 +2361,9 @@ function bindIdeaDrag(stage,wireAnchors,related=[],relatedNodes=[]) {
   },{passive:false});
   updateZoomUI();
   stage.addEventListener('pointerdown',e=>{
-    if(e.button!==0 || gesture || !e.target.closest('svg'))return;
+    if((e.pointerType!=='touch'&&e.button!==0)||gesture||!e.target.closest('svg'))return;
     suppressClick=false;
+    if(e.pointerType==='touch'&&dadPhoneUI()&&!dadPhoneArrange)return;
     if(e.target.closest('[data-fit-group]'))return;
     const pos=svgPoint(e); if(!pos)return;
     const node=e.target.closest('[data-idea-job]'), id=node?.getAttribute('data-op');
@@ -2358,7 +2371,7 @@ function bindIdeaDrag(stage,wireAnchors,related=[],relatedNodes=[]) {
   });
   stage.addEventListener('pointermove',e=>{
     const g=gesture;if(!g || e.pointerId!==g.pointer)return;
-    if(!g.moved && Math.hypot(e.clientX-g.x,e.clientY-g.y)<5)return;
+    if(!g.moved && Math.hypot(e.clientX-g.x,e.clientY-g.y)<(e.pointerType==='touch'?9:5))return;
     const pos=svgPoint(e);if(!pos)return;
     if(!g.moved) {g.moved=true;suppressClick=true;stage.setPointerCapture(e.pointerId);stage.classList.add('is-dragging');}
     e.preventDefault();
@@ -2393,7 +2406,8 @@ function bindIdeaDrag(stage,wireAnchors,related=[],relatedNodes=[]) {
   };
   stage.addEventListener('click',e=>{
     if(suppressClick && e.detail!==0) {suppressClick=false;e.preventDefault();e.stopPropagation();return;}
-    const group=e.target.closest('[data-fit-group]');if(group)toggle(group);
+    const group=e.target.closest('[data-fit-group]');if(group){toggle(group);return;}
+    if(dadPhoneUI()&&dadPhoneArrange&&e.detail!==0&&e.target.closest('[data-idea-job]')){e.preventDefault();e.stopPropagation();}
   },true);
   stage.addEventListener('keydown',e=>{
     const group=e.target.closest('[data-fit-group]');
@@ -2414,7 +2428,9 @@ function drawIdeaWeb(ops) {
   const groupRows = Object.keys(FITS).map(f => [f, ops.filter(o => o.fit === f)]).filter(([,rows]) => rows.length);
   const noJobs = D.openings.length ? 'Nothing in this filter yet.' : 'No openings yet. Press <b>➕ Add opening</b> to start.';
   if (!groupRows.length) { web.innerHTML = `<div class="js-empty">${noJobs}</div>`; return; }
-  const hubX=77, fitX={strong:220,good:226,stretch:232,unrated:238};
+  const phone=dadPhoneUI();
+  const hubX=phone?52:77, fitX=phone?{strong:69,good:69,stretch:69,unrated:69}:{strong:220,good:226,stretch:232,unrated:238};
+  const cardStart=phone?132:316;
   const branches=[], links=[], leaves=[], sparks=[], wireAnchors=[], relatedNodes=[];
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const groups=groupRows.map(([fit,rows])=>{
@@ -2430,10 +2446,10 @@ function drawIdeaWeb(ops) {
   });
   const cards=groups.flatMap(g=>g.children);
   const longestGroup=Math.max(0,...groups.map(g=>g.children.length));
-  const cols=Math.min(longestGroup||1,web.clientWidth<580?2:3);
+  const cols=phone?1:Math.min(longestGroup||1,web.clientWidth<580?2:3);
   const colW=Math.max(285,...cards.map(c=>c.w+Math.max(6,Math.round(c.h/7))+26));
-  const firstX=316+colW/2;
-  const width=Math.max(660,316+cols*colW+12);
+  const firstX=cardStart+colW/2;
+  const width=Math.max(phone?440:660,cardStart+cols*colW+12);
   let y=24;
   const layouts=groups.map(g=>{
     const start=y;
@@ -2450,19 +2466,19 @@ function drawIdeaWeb(ops) {
   const height=Math.max(350,y+7);
   // At 100% the current overview fits vertically for ordinary job counts.
   // Dense maps retain readable cards; pan to the later rows.
-  const viewHeight=Math.min(height,930);
-  const hubY = Math.max(70, Math.min(300, Math.round((layouts[0].cy + layouts[layouts.length-1].cy)/2)));
+  const viewHeight=phone?height:Math.min(height,930);
+  const hubY=phone?78:Math.max(70,Math.min(300,Math.round((layouts[0].cy+layouts[layouts.length-1].cy)/2)));
   for (const {fit,children,cy,collapsed,total} of layouts) {
-    const bx = fitX[fit];
-    links.push(`<path class="cab branch-link" data-idea-fit="${fit}" d="${ideaPath(hubX+56,hubY,bx-53,cy)}"/>`);
+    const bx=fitX[fit], br=phone?55:61;
+    links.push(`<path class="cab branch-link" data-idea-fit="${fit}" d="${ideaPath(hubX+(phone?33:56),hubY,bx-br+6,cy)}"/>`);
     branches.push(`<g class="idea-branch" data-fit-group="${fit}" data-idea-fit="${fit}" role="button" tabindex="0" aria-expanded="${!collapsed}" aria-label="${FITS[fit]}, ${total} jobs. ${collapsed ? 'Expand' : 'Collapse'} branch">
-      <ellipse class="branch-node" cx="${bx}" cy="${cy}" rx="61" ry="32"/>
+      <ellipse class="branch-node" cx="${bx}" cy="${cy}" rx="${br}" ry="32"/>
       <text class="idea-label" x="${bx}" y="${cy-1}">${FITS[fit]}</text>
       <text class="idea-label idea-count" x="${bx}" y="${cy+17}">${collapsed ? '+ ' : '− '}${total} ${total === 1 ? 'job' : 'jobs'}</text>
     </g>`);
     for (const {o,active,size,title,company,quote,fresh,w,h,x,cy:jy} of children) {
       const offset=ideaOffsets.get(o.id)||[0,0], idx=wireAnchors.length;
-      const anchor=[bx+60,cy,x-w/2,jy]; wireAnchors.push(anchor); relatedNodes.push({id:o.id,company:o.company,x,y:jy,w});
+      const anchor=[bx+br,cy,x-w/2,jy]; wireAnchors.push(anchor); relatedNodes.push({id:o.id,company:o.company,x,y:jy,w});
       const cablePath=ideaJobPath(anchor,offset), review=STAT[o.status]||STAT.unreviewed;
       const color=['var(--idea-face)','#141329'];
       links.push(`<path class="cab${active ? ' hot' : ''}" data-idea-wire="${idx}" data-idea-fit="${fit}" d="${cablePath}"/>`);
@@ -2491,12 +2507,13 @@ function drawIdeaWeb(ops) {
       <button type="button" class="js-btn small idea-percent" id="idea-zoom-reset" title="Fit the map to the panel at 100%, keeping moved cards" aria-label="Fit map at 100 percent">100%</button>
       <button type="button" class="js-btn small" id="idea-zoom-in" aria-label="Zoom in">+</button>
     </div><button type="button" class="js-btn small" id="idea-reset">Reset map layout</button>
-    <span class="js-sub" style="margin:0">Click a fit to fold it. Drag the background to pan or a job to move it.</span></div>
+    <button type="button" class="js-btn small" id="dad-phone-move" aria-pressed="false">Move blocks</button>
+    <span class="js-sub" id="dad-idea-tip" style="margin:0" aria-live="polite">Click a fit to fold it. Drag the background to pan or a job to move it.</span></div>
     <div class="graph-stage idea-stage" tabindex="0" role="region" aria-label="Scrollable job idea web">
     <svg class="plate-map" viewBox="0 0 ${width} ${viewHeight}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Job search branches by fit">
       <defs><filter id="jsGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs>
       ${wall.join('')}<g data-idea-layer transform="${ideaTransform()}">${links.join('')}
-      <g class="idea-root"><circle class="hub-node" cx="${hubX}" cy="${hubY}" r="56"/>
+      <g class="idea-root"><circle class="hub-node" cx="${hubX}" cy="${hubY}" r="${phone?33:56}"/>
         <text class="idea-label" x="${hubX}" y="${hubY-3}">JOB</text>
         <text class="idea-label" x="${hubX}" y="${hubY+17}">SEARCH</text></g>
       ${relationSVG}${branches.join('')}${leaves.join('')}${sparks.join('')}</g><g class="idea-magnifier" data-idea-magnifier aria-hidden="true"></g>
@@ -2743,6 +2760,7 @@ function drawCard() {
       <button class="js-btn small" id="next">Next ▶</button></div>
     <div class="js-row" style="margin-bottom:4px">${srcBadge(o)}${hasNewBadge(o) ? ' <span class="js-newtag">✨ New</span>' : ''}
       ${o.found ? `<span class="js-sub" style="margin:0">found ${nice(o.found)}</span>` : ''}</div>
+    <button type="button" class="js-btn small" id="dad-mobile-back">Back to job map</button>
     <h2>${esc(o.title)}</h2>
     <span class="js-pill dad-detail-fit-badge">${FITS[fit]}</span>
     <div class="job-posting-row">
@@ -3149,7 +3167,8 @@ document.addEventListener('click', e => {
     const o = byId(sel); if (o && !medOn && isMed(o)) sel = null;      // its card closes when hidden
     draw(); return;
   }
-  if (t.dataset.op) { pick(t.dataset.op); return; }
+  if (t.dataset.op) { pick(t.dataset.op); if(dadPhoneUI())$('#card').scrollIntoView({block:'start'}); return; }
+  if (t.id==='dad-mobile-back') { $('#job-map-overview').scrollIntoView({block:'start'}); return; }
   if (t.dataset.open) { openCard(t.dataset.open, t.dataset.focus); return; }
   if (t.dataset.gre && o) { t.disabled = true; loadGlance(o.id, true); return; }
   if (t.dataset.gadd && o && o.glance) {           // save a contact found in the posting to the card (and the web)
@@ -3747,4 +3766,40 @@ body.dad-panel-dragging,body.dad-panel-dragging *{cursor:col-resize!important;us
 #dad-request-modal #dad-zone-note:not([hidden]),#dad-note-office-row:not([hidden]){display:grid;gap:.45rem}
 #dad-request-modal #dad-zone-note:not([hidden]){background:#2a2442;padding:.65rem;border-radius:.6rem}
 #dad-request-modal #dad-zone-note small{line-height:1.4;color:#ddd1ed}
-</style><style id="dad-actionable-issue">#dad-issue-change-row:not([hidden]){display:grid;gap:.4rem}#dad-request-modal #dad-issue-change{min-height:4rem}</style></body></html>
+</style><style id="dad-actionable-issue">#dad-issue-change-row:not([hidden]){display:grid;gap:.4rem}#dad-request-modal #dad-issue-change{min-height:4rem}</style><style id="dad-mobile-layout-v1">
+#dad-phone-move,#dad-mobile-back{display:none}
+@media (max-width:700px), (any-pointer:coarse) and (max-width:1100px){
+  body.dad-share > header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem .55rem;padding:.5rem .65rem;align-items:center}
+  body.dad-share > header #dad-background-control{margin:0;justify-self:end;max-width:100%}
+  body.dad-share > header #dad-background-control select{min-height:40px;font-size:max(16px,1em);max-width:8.8rem}
+  body.dad-share > header #dad-lock-device:not([hidden]){grid-column:1;margin:0;justify-self:start;min-height:44px}
+  body.dad-share > header #dad-request-open{grid-column:2;margin:0;justify-self:end;min-height:44px}
+  body.dad-share #dad-panel-layout{grid-template-columns:minmax(0,1fr);gap:.7rem}
+  body.dad-share #dad-panel-divider{display:none}
+  body.dad-share #card{position:static;min-width:0;max-height:none;overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto;scroll-margin-top:var(--dad-detail-top,112px)}
+  body.dad-share #job-map-overview{min-width:0;scroll-margin-top:var(--dad-detail-top,112px)}
+  body.dad-share #filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+  body.dad-share #filters label{display:grid;min-width:0;gap:.25rem}
+  body.dad-share #filters select{width:100%;max-width:100%;min-height:44px;font-size:max(16px,1em)}
+  body.dad-share #filters #medBtn{grid-column:1/-1;justify-self:start;min-height:44px}
+  body.dad-share .graph-switch .js-btn,body.dad-share .idea-tools .js-btn,body.dad-share #card .js-nav .js-btn{min-height:44px}
+  body.dad-share .idea-zoom button{min-width:44px}
+  body.dad-share .idea-tools{gap:.4rem}
+  body.dad-share .idea-tools #dad-idea-tip{flex-basis:100%;font-size:.86rem}
+  body.dad-share #dad-phone-move,body.dad-share #dad-mobile-back{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+  body.dad-share #dad-phone-move[aria-pressed="true"]{background:var(--accent);color:#171127;border-color:var(--accent);font-weight:800}
+  body.dad-share #dad-mobile-back{margin:.15rem 0 .4rem}
+  body.dad-share .js-web .idea-stage{max-height:62vh;max-height:62svh;overflow:auto;overscroll-behavior-y:auto;touch-action:pan-y pinch-zoom}
+  body.dad-share .js-web .idea-stage svg{display:block;height:auto;width:100%;min-width:0;touch-action:pan-y pinch-zoom}
+  body.dad-share .js-web .idea-stage.dad-arranging{touch-action:none;overscroll-behavior:contain;box-shadow:inset 0 0 0 2px var(--accent)}
+  body.dad-share .js-web .idea-stage.dad-arranging svg{touch-action:none}
+  body.dad-share .js-web .idea-stage.dad-arranging .op{cursor:move}
+  body.dad-share :is(.job-posting-row,.js-map-head){min-width:0}
+  body.dad-share #dad-request-modal{max-height:calc(100dvh - 1rem)}
+}
+@media (max-width:420px){
+  body.dad-share .js #job-map-overview #fp-current-card:not(.left-of-overview){font-size:.78rem;padding:.45rem;max-width:8.25rem}
+  body.dad-share #card .job-posting-row{display:grid}
+  body.dad-share #card .job-posting{justify-self:start;min-height:44px}
+}
+</style></body></html>
