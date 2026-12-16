@@ -1110,7 +1110,37 @@ document.addEventListener('DOMContentLoaded',()=>{
  stamp.className='js-sub';
  stamp.id='pages-last-pull';
  stamp.setAttribute('role','status');
- msg.after(stamp);
+ const row=btn.parentElement;
+ const panel=document.createElement('div');
+ panel.style.cssText='display:grid;gap:4px;flex:1 1 19rem;min-width:0';
+ row.style.alignItems='start';
+ row.style.flexWrap='wrap';
+ row.style.gap='10px';
+ msg.before(panel);
+ panel.append(msg,stamp);
+ msg.style.cssText='font-weight:700;color:inherit';
+ msg.textContent='Quick search: 5 employer job boards';
+ const coverage=document.createElement('span');
+ coverage.className='js-sub';
+ coverage.id='pages-search-coverage';
+ panel.insertBefore(coverage,stamp);
+ coverage.hidden=true;
+ btn.setAttribute('aria-describedby',msg.id+' '+coverage.id);
+ const explainer=document.createElement('details');
+ explainer.className='js-sub';
+ const summary=document.createElement('summary');
+ summary.textContent='What does Search Now check?';
+ summary.style.cssText='cursor:pointer;text-decoration:underline;width:fit-content';
+ const note=document.createElement('p');
+ note.style.cssText='margin:5px 0 0;max-width:70ch';
+ note.textContent='This quick check looks for remote director-level and above jobs with project or program management office (PMO), program management, or related delivery or portfolio terms in the title. It checks '+boards.map(([,company])=>company).join(', ')+'. New finds appear in this browser. The broader automatic search checks more sources, including eligible hybrid jobs, and publishes verified finds to the shared dashboard.';
+ explainer.append(summary,note);
+ panel.append(explainer);
+ function setStatus(head,detail=''){
+  msg.textContent=head;
+  coverage.textContent=detail;
+  coverage.hidden=!detail;
+ }
  const format=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
  const parse=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\dT/.test(value)&&Number.isFinite(Date.parse(value))?Date.parse(value):0;
  let manual=0,automatic=0;
@@ -1135,22 +1165,27 @@ document.addEventListener('DOMContentLoaded',()=>{
  window.setInterval(()=>{if(!document.hidden)refreshAutomatic();},5*60*1000);
  btn.onclick=async()=>{
   if(!window.__dadAdd)return;
-  btn.disabled=true;msg.textContent='Checking public employer job boards...';
+  btn.disabled=true;setStatus('Checking employer job boards...');
   try{
    const attempts=await Promise.allSettled(boards.map(async([url,company])=>{
     const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(9000)});
     if(!r.ok)throw Error('Feed unavailable');
-    return getJobs(await r.json(),company);
+    const data=await r.json();
+    if(!Array.isArray(data)&&!Array.isArray(data?.jobs))throw Error('Unexpected feed format');
+    return getJobs(data,company);
    }));
    const ok=attempts.filter(x=>x.status==='fulfilled');
-   if(!ok.length){msg.textContent='No source responded. Existing cards are unchanged.';return;}
-   const n=window.__dadAdd(ok.flatMap(x=>x.value));
+   if(!ok.length){setStatus('Could not check for jobs','None of the 5 boards responded. Your existing cards are unchanged.');return;}
+   const eligible=ok.flatMap(x=>x.value);
+   const n=window.__dadAdd(eligible);
    if(n && typeof window.load==='function')await window.load();
    manual=Date.now();
    try{localStorage.setItem(key,new Date(manual).toISOString());}catch{}
    render();
-   msg.textContent=n+' new matching '+(n===1?'role':'roles')+' on this page. Checked '+ok.length+' of '+boards.length+' employer feeds. Shared additions arrive with the next published update.';
-  }catch{msg.textContent='Search did not finish. Try again.';}finally{btn.disabled=false;}
+   const head=n?'Added '+n+' '+(n===1?'new job':'new jobs')+' in this browser':'No new jobs found';
+   const why=n?'':eligible.length?'Jobs that passed the quick filters were already on this dashboard. ':'No postings passed the quick search filters. ';
+   setStatus(head,why+'Checked '+ok.length+' of '+boards.length+' employer job boards.');
+  }catch{setStatus('Search did not finish','Try Search Now again.');}finally{btn.disabled=false;}
  };
 });
 })();</script>
