@@ -235,6 +235,44 @@ async function sealBox(model,k){
  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,enc.encode(model));
  return {iv:b64(iv),data:b64(data)};
 }
+
+// Only an explicitly linked, unlocked personal workspace can exchange checklist items.
+let dayPort=null;
+function dayItems(){
+ const list=[];
+ if(!amy||!data||!key||$('workspace').hidden)return list;
+ for(const j of data.jobs){
+  if(archived(j))continue;
+  const role=[j.title,j.company].filter(Boolean).join(' · ');
+  if(['interested','act','unreviewed'].includes(j.status))
+   list.push({key:JSON.stringify(['review',j.id,j.status]),name:'Review '+role,done:!!j.dayChecked,entry:j,field:'dayChecked'});
+  (j.followups||[]).forEach((f,i)=>list.push({key:JSON.stringify(['follow',j.id,i,f.text]),name:f.text+' · '+role,done:!!f.done,entry:f,field:'done'}));
+ }
+ return list;
+}
+function daySend(ack){
+ if(dayPort&&amy&&key&&data&&!$('workspace').hidden)
+ dayPort.postMessage({ack,rows:dayItems().map(({key,name,done})=>({key,name,done}))});
+}
+window.addEventListener('message',async e=>{
+ if(!amy||location.hash!=='#daymark'||!window.opener||e.source!==window.opener||e.data!=='link-checklist-v1'||!e.ports[0])return;
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(e.origin))),b=>b.toString(16).padStart(2,'0')).join('');
+ if(digest!=='14a55ffa7154d7f366a5fed29ccbcc29d11499719a9e15bd18af84d3f3a99c27'&&e.origin!=='http://localhost:8765')return;
+ dayPort?.close();dayPort=e.ports[0];
+ dayPort.onmessage=async({data:msg})=>{
+  if(!msg.change){daySend();return}
+  const item=dayItems().find(x=>x.key===msg.change.key);
+  if(!item||typeof msg.change.done!=='boolean'){daySend();return}
+  const prior=item.entry[item.field];
+  item.entry[item.field]=msg.change.done;
+  if(!await persist()){item.entry[item.field]=prior;daySend();return}
+  if(!$('detail').contains(document.activeElement))draw();
+  else for(const c of $('detail').querySelectorAll('[data-day-check]'))if(c.dayEntry===item.entry)c.checked=msg.change.done;
+  daySend(msg.id);
+ };
+ daySend();
+});
+
 function persist(){
  const snapshot=JSON.stringify(data), k=key, storeKey=storageKey();
  if(!amy){if(!safeStore(storeKey,snapshot))report('Could not save in this browser. Changes are only available for this visit.');return;}
@@ -244,8 +282,8 @@ function persist(){
    if(!k)throw Error('Locked');
    serialized=JSON.stringify(await sealBox(snapshot,k));
   }
-  if(!safeStore(storeKey,serialized))throw Error('Storage unavailable');
- }).catch(()=>{report('Could not save in this browser. Changes are only available for this visit.');});
+  if(!safeStore(storeKey,serialized))throw Error('Storage unavailable');daySend();return true;
+ }).catch(()=>{report('Could not save in this browser. Changes are only available for this visit.');});return queue;
 }
 async function openAmy(master){
  const initial=JSON.parse(await JobSiteAuth.decrypt(master,seed));
@@ -270,7 +308,7 @@ async function openAmy(master){
  start();if(imported)persist();
 }
 const dayMs=86400000;
-const reviewFields=['status','fit','target','notes','checkedAt','reviewAt','restoreAt','followups','prep'];
+const reviewFields=['dayChecked','status','fit','target','notes','checkedAt','reviewAt','restoreAt','followups','prep'];
 const sourceCatalog={Ashby:'AS',Greenhouse:'GH',LinkedIn:'in',Workday:'WD',Lever:'LV',Workable:'WK',Dayforce:'DF',Freshteam:'FT','Employer site':'WEB','Added by hand':'ME'};
 function sourceFor(j){
  let h='';try{h=new URL(j.url).hostname.toLowerCase();}catch{}
@@ -423,8 +461,12 @@ function applyPrep(j){
 }
 function followupDetails(j){
  const d=section('Follow-ups & checklist');const items=j.followups||[];
+ if(amy&&!archived(j)){
+  const l=el('label',undefined,'amy-followup'),c=el('input');c.type='checkbox';c.checked=!!j.dayChecked;c.dataset.dayCheck='';c.dayEntry=j;
+  c.onchange=()=>{j.dayChecked=c.checked;persist()};l.append(c,el('span','Review complete'));d.append(l);
+ }
  for(const x of items){
-  const l=el('label',undefined,'amy-followup'),check=el('input');check.type='checkbox';check.checked=!!x.done;
+  const l=el('label',undefined,'amy-followup'),check=el('input');check.type='checkbox';check.checked=!!x.done;check.dataset.dayCheck='';check.dayEntry=x;
   check.onchange=()=>{x.done=check.checked;persist();};l.append(check,el('span',x.text));d.append(l);
  }
  const l=el('label','Next step'),inp=el('input');inp.maxLength=180;l.append(inp);
@@ -638,6 +680,7 @@ function arrangeAmy(){
 }
 
 function start(){
+ setTimeout(()=>daySend(),0);
  $('lock').hidden=true;$('workspace').hidden=false;$('lock-btn').hidden=false;$('career-fit').hidden=!amy;
  $('profile-picker').replaceChildren(...profiles.map(x=>new Option(x.name,x.id)));
  $('profile-picker').value=profile;$('profiles').hidden=amy;
