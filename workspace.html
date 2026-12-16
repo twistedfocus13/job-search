@@ -6,10 +6,10 @@
 </style></head><body>
 <header><div><strong>Job Search Workspaces</strong><nav aria-label="Workspaces"><a href="workspace.html?view=general" id="tab-general">General</a><a href="./">Dad</a><a href="workspace.html?view=personal" id="tab-amy">Amy</a></nav></div></header>
 <main>
-<section class="panel gate" id="lock" hidden><h1>Unlock My Search</h1><p class="muted">Unlock your workspace. Dad has a different password and cannot open this tab with his.</p><form id="unlock"><label>Workspace password<input id="password" type="password" autocomplete="current-password" required></label><button class="primary block">Unlock</button><label class="block"><span><input type="checkbox" id="remember" style="min-height:auto"> Keep unlocked in this tab</span></label></form><p id="gate-status" role="status" class="status"></p></section>
+<section class="panel gate" id="lock" hidden><h1>Unlock Job Search</h1><p class="muted">Use the same site password as Dad. Switch tabs without entering it again.</p><form id="unlock"><label>Workspace password<input id="password" type="password" autocomplete="current-password" required></label><button class="primary block">Unlock</button><label class="block"><span><input type="checkbox" id="remember" style="min-height:auto"> Remember this device</span></label></form><p id="gate-status" role="status" class="status"></p></section>
 <div id="workspace" hidden>
 <section class="panel hero">
-<div class="row"><h1 id="heading"></h1><button type="button" id="lock-btn" hidden>Lock My Search</button></div>
+<div class="row"><h1 id="heading"></h1><a href="career-fit.html" class="button" id="career-fit" hidden>Career shift questionnaire</a><button type="button" id="lock-btn" hidden>Lock this device</button></div>
 <p class="muted" id="intro"></p><div id="personal-summary" class="block" hidden></div>
 <div class="row" id="profiles" hidden><label>Local workspace<select id="profile-picker"></select></label><form id="profile-add" class="row"><label>New workspace name<input name="name" maxlength="40" required placeholder="e.g. Sam"></label><button type="submit">Create workspace</button></form></div>
 <form id="prefs"><div class="formgrid">
@@ -28,7 +28,7 @@
 <div class="row" id="personal-filter" hidden><label>Work setup<select id="private-mode"><option value="">Remote first</option><option value="remote">U.S. remote</option><option value="local">Local hybrid / in-person</option></select></label></div><div class="row legend" id="legend"><span data-fit="best">Best fit</span><span data-fit="good">Good fit</span><span data-fit="stretch">Stretch</span><span data-fit="unrated">Unrated</span></div><div id="results"></div></section>
 <section class="panel detail" id="detail" aria-label="Job detail"></section></div>
 <p class="footer-note muted" id="storage-note"></p></div></main>
-<script id="amy-seed" type="application/json">{"v":1,"salt":"jy8iOjR28exyx6bp47RsUA==","iv":"+RMalMRuiKZZSt/q","iterations":600000,"data":"MlVsx7yDqiLL/t8tbJeh+XgagmoslJbQYMxLETwMInMEHW4OcaGHQPYh2Xj5pF2lW3F7k/p9AiXmEZe8Rk+A6vHN2oZGcAxxTMCO5+lfdac1hC932BiANbhp+bqv49k/9ive40SdAuBMBbbsZAGqfwTExwutEedPp0Io78Ejp8mtZlSt6X8HNSbpcJKPPcqoxkkNx70nnxwVEWxWtA5Tg0NJv0W3Us70YnviAfXTDQLWPtMhFLi9ffLHPyY60YoZNoF2bBIlNYdWcFOT8gwIjaJ/ZHfWGqG60IRhbawsX1FQxioSWkiivbv/MVA9eaKQTK3soNlHG99XSDG/BWhesXihDuiJxIw6PY0iFo/QwQfxkblTAUUpfU22TcLtKO3CMW9TMy3YwbuWNQBwwrlJ8roDott4yek8q0q/ADGRjPQcTOcfTrUsDmyPWKHI1QKEhOaexj+qjRfBgPRhajLIlgILJBou553AV6DrLzF8cSZ/W7xGbzgx2xuwS6Qce8SwvuNtf32ddH42XreUQml7oWFHtQV2MffXHrnl0DD/XnNOnKO734b0U7K/Q9KsjVdDk+PlmRvJUoldrDfJ91BlHyOeA8omI0NauDFGH5DJu0dT/I+lR0UrUj2LWiTjvTmoKLPRKfqWXy1DEjKcO0hN+szylAe534md3jMWW9j5RAzJVyGaZ5soWEKHBMzU3wxGxYGqGbnvBCCPoJqm0+H6lOcFxCmX3fBbzBzWlTytCDHCjtzm3nLdOpywogfdl8LoJzhMXhfe/qmCpMOnO7LQs6k/3qOdIxluBTRukF/55FMqtBcnuu41xpYpvE+GV6hNq8dpgEnmgZ4c87f+LN+xQVabvQWhSqhIW5puPflzMkFmzyas+TfolWqk1GWJy/CdjIxX9yPsD4T4Zzgcuucp8AKSQoUSFLHoSec9ooqF7+bcerUCSwtHtebdocxF5rxTlOuPOP9u1mf1pubhDC3HhwJyNAvPA5XfNOWIphgS4Kp6AgOzDUuBEEVyNSmIJ6GNasuPMDzjT3bp+fmS52b+8zVNunAd5S89YYmf7PiYOKIu4V25omIACOtz19czRkkSfma2cyKBIt5y/GtFXWhIRCEyd+iTRV0B7nLhpQHtOoSguiVtvB1F7iHHHLD9z2Y8WQR/HeQb2yE5FaETH5MeZyjMHWv2u8fozkNtUSD6FZlE0/GGOqMEYBUeRn0XaZSXLwUQcoo528nvAVmDQJO7xFp+lpX+PSEi6XK0oZm6BF33ROY1zecPg+ImRbuJ1JpFpzCCW3mQJ0SVHiv8sBGatjwaetI90Y3m066vM/Yy44C9pZv1FJTBOjUpXnlx/5SQfEX8L2OUw4JmUNgF7DjsWU3X74uPo3Ybkl0VlaTQdvrFk9YMN6Lp9OU8U9cmwxOp7aqFgyffl27YhjHGHdzLPqEw3q330KhuGm25vlKpglrpcw7IuicazNU1uRmD3ikefdRcwltjDAkNI0DuuCwfMHyeJr5hLD0nPyAIIxaD4Sqow8WV4Mas41Eu5L0Dhry+XDk1xYYzefCYu7+p19f8FlpRzGKnZjBPh/bXfSvCM0sXkKxk6+TKoCwzgHyv4tstoApb3vL19rFlxeI+gi8WYAJymBPkwcPix5FYFDPDsO2hjQ+fw0D6ekMjgXaDd3X71iXIA3r3jgAETzdepMjFnlnMJAs2crYTSj1Cmj8WL9CWxIekHDlCH2g6EyVkO2LdBQ7gnXf70yoasFvk6MEJk5NEFkhXEnWooP2D7y7t6TdcPsW0KJm4byny6IqJGulXAhZGzu5uXVTCLjrHejH25UkzM0RmhpCHo8pOdecdh15VTXnXQA0H/EmoeT0RGuAnvKM="}</script>
+<script src="./site-auth.js"></script><script id="amy-seed" type="application/json">{"v":1,"salt":"W3HiBJ0hljijDFNoF24TjQ==","iv":"PtP6vXq/O7vv71bG","iterations":600000,"data":"OYpBQyd30lydsXUauDXMmN4ZAkxcp7Ngs4m3crR4Zul+G4Mis1ah8ZmQ5RwvetFl2ttRozN0DmAum2Za++IzlMMV/piUc2Z1N1FF4/pazjZ5Y1stJyjJ8sF8cLHBwml5vswnYxxhyDGpT3mUjeBe/Q8dhl2mCfr/1Oqcnd2L9o/Bn6w52SQLe2wgizlKzI3jJW/NLLKu+53s/+vEsrv0WCK9I6zOcMYm+PuwthuA00Rq0V9mQNKJID8hBzeOYIwHHPki7cBkDT5Nd6MRv4zDAEBgjHtUPW+6QfUV+8TVoUO2AjBn0aG74a13lM6RJDKc3Cqxs9lWbrrB7kwyrH4JzQmGPAwSL8Q0i5EkGQr6qkD4f1nMPVRcnUQ/vgo5UgTkmd30iqk2miCsfRzH/2sdqkT+pWC6kfM53qdrY0L39IJMHCVsJVlqBI7xhYnJImygUvU8FfyC1CZRlMuhVc4FBA1+aue1QTLzXOSkKZg48YE5+sz1cKwSyxbjKGVsTTZHNvLrQLR1DguMgeEDOn7ey59AoLYmry8hGib+gO3035sLEsIIE/Y17WxWXKY5VXL23xe1Ss+R5A1gBcd33me9D1O5hzJQroAA+XcmgpTAjfoL+zZ3ar/peqZ/uZfoZTDHNGUBJ+74m+bal4SDBk7bwJUg1GtkF8QS0qjQ6cwh2Jl+/cpYxo+5krpaqO1PlZiRfGGLByY+RnjqjnUXYJ1gJclFVyB3PiZBRd566STmRqG+gkjXuZ78R+Z87HqjcWxFixUq/d8RjygkslSpUw13WtBifPymsEPaYSmpq/gH7zh/32LjCzaR83Nr4whR9bSyrI647VtpOcTN+59syl2kBi1eQn9Coy60we1VHnTXflgpOkymT2zo+4lb4Bitpx4ABIGhMrmuzx2cH+kN7nWBZv5w/OX1LmWE+LZ0a92Rbbvqoji5Ec5jXImDX3Ipvv3GhvxcgnIftYxnqtO3a6iliuvjb9NYRCnrlm+CAXxjH6+H8PAV+QvuT79udfpv9UXgJvMMlkx6VlR1dfwZR4bM/A0iVqfKAxzvOh7LV+KGX3zcxxEmKzCW0HpW4fUTCKANTolEZ8KD6pj9yFnLPnref1pR8hpSo2XYJyg1mOmLBMCbx+dG+p5EomeQgXE2Z+0SHXb6eW2D4zv2PNZFF3iOG9f4etRFR5q5qUAf//QhUa9THkdqNChVT190G+H4Yew1pLtaQFvjyq1LTtNr0vGeVtpBCYKlVur3Gn3IPdQZ/1J6bj297PCNqhIP53y9dcIYFNQtxso/DQUaRek/jqGA26KSFq7dN/2n8XXWL6SzWTNFi/yxp6A772uZDmdRe0wfN0q/xWK1uIeTZNviR83EJ4sFG6QZ4rhKfjk8aFfAwyUKiViXYkzgZhKLnrfZvFMunLtURnIQ7jOG3U9vbs2dhB/qpZC7646aj6sLhvXaIURy9IcpJ8lgoZpk4BFh67LFuSRdyJOlMKNTQcTNOl40jLvPgfuywin859wteDbGEJgsQ73Q7irKBY77WrEYOfR/odAGA7sirS1YOrFbaa3LSqOWVllp59Y3wgIwu2zkWspdPa+lW2zUHky0UGaJPukqkfpLXJv20D8NrA=="}</script>
 <script>(()=>{
 'use strict';
 const $=id=>document.getElementById(id), amy=new URLSearchParams(location.search).get('view')==='personal';
@@ -50,7 +50,7 @@ let profiles=read(root+'general:profiles',[{id:'default',name:'General'}]);
 if(!Array.isArray(profiles)||!profiles.length)profiles=[{id:'default',name:'General'}];
 const report=t=>{$('announce').textContent=t;};
 const newId=()=>crypto.randomUUID();
-const amyKey=root+'amy:encrypted';
+const amyKey=root+'amy:encrypted-v2';
 const sessionKey=root+'amy:session';
 const storageKey=()=>amy?amyKey:root+'general:'+profile;
 function readSession(){try{return sessionStorage.getItem(sessionKey);}catch{return null;}}
@@ -73,24 +73,27 @@ function persist(){
   if(!safeStore(storeKey,serialized))throw Error('Storage unavailable');
  }).catch(()=>{report('Could not save in this browser. Changes are only available for this visit.');});
 }
-async function derive(pw){
- const material=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
- return crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes(seed.salt),iterations:seed.iterations,hash:'SHA-256'},material,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
-}
-async function openAmy(k){
- const initial=await openBox(seed,k);
- const saved=read(amyKey,null);
+async function openAmy(master){
+ const initial=JSON.parse(await JobSiteAuth.decrypt(master,seed));
+ const k=await JobSiteAuth.localAmyKey(master);
+ let saved=read(amyKey,null), imported=null;
+ if(!saved){
+  const legacy=read(root+'amy:encrypted',null), legacyKey=readSession();
+  if(legacy&&legacyKey){
+   try{imported=await openBox(legacy,await crypto.subtle.importKey('raw',bytes(legacyKey),'AES-GCM',false,['decrypt']));}catch{}
+  }
+ }
  let state=initial;
- if(saved){
+ if(saved||imported){
   try{
-   const local=await openBox(saved,k), prior=new Map(local.jobs.map(j=>[j.id,j]));
+   const local=imported||await openBox(saved,k), prior=new Map(local.jobs.map(j=>[j.id,j]));
    const newJobs=initial.jobs.map(j=>{const p=prior.get(j.id);prior.delete(j.id);return p?{...j,fit:p.fit,status:p.status,target:p.target,notes:p.notes,checkedAt:p.checkedAt}:j;});
    const previousDefaults=local.prefs.setup===''&&local.prefs.location==='Newport News, VA'&&local.prefs.keywords==='elementary math curriculum instructional design';
    state={...initial,prefs:previousDefaults?initial.prefs:local.prefs,jobs:[...newJobs,...prior.values()]};
   }catch{throw Error('Saved workspace could not be read');}
  }
  key=k;data=state;
- start();
+ start();if(imported)persist();
 }
 function readGeneral(id){
  if(!profiles.some(p=>p.id===id))id=profiles[0].id;
@@ -111,7 +114,7 @@ function buildLinks(){
  }
 }
 function start(){
- $('lock').hidden=true;$('workspace').hidden=false;$('lock-btn').hidden=!amy;
+ $('lock').hidden=true;$('workspace').hidden=false;$('lock-btn').hidden=false;$('career-fit').hidden=!amy;
  $('profile-picker').replaceChildren(...profiles.map(x=>new Option(x.name,x.id)));
  $('profile-picker').value=profile;$('profiles').hidden=amy;
  $('heading').textContent=amy?(data.name||'My Search'):(profiles.find(x=>x.id===profile)?.name||'General')+' Job Search';
@@ -129,7 +132,7 @@ function start(){
   }
  }
  $('intro').textContent=data.focus||(amy?'Your private career search.':'A blank tracker you can set up for any kind of job.');
- $('storage-note').textContent=amy?'Your saved jobs and notes are encrypted in this browser. They do not sync to Dad’s tab or other devices.':'Jobs and preferences stay in this browser. Anyone using the same browser profile can open these local workspaces.';
+ $('storage-note').textContent=amy?'Saved jobs and notes stay encrypted in this browser. Anyone who unlocks this same browser can use the workspace; they do not sync elsewhere.':'Jobs and preferences stay in this browser. Anyone using the same browser profile can open these local workspaces.';
  $('keywords').value=data.prefs.keywords;$('location').value=data.prefs.location;$('setup').value=data.prefs.setup;
  selected='';view='rings';$('filter').value='';$('add-form').reset();$('add-form').hidden=true;
  $('add-toggle').setAttribute('aria-expanded','false');report('');buildLinks();draw();
@@ -251,20 +254,13 @@ $('profile-add').onsubmit=e=>{
  if(!name||profiles.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase())){report('Choose a different workspace name.');return;}
  const p={id:newId(),name};profiles=[...profiles,p];safeStore(root+'general:profiles',JSON.stringify(profiles));f.reset();readGeneral(p.id);
 };
-$('lock-btn').onclick=async()=>{await queue;clearSession();history.replaceState(null,'',location.pathname+'?view=personal');location.reload();};
-$('unlock').onsubmit=async e=>{
- e.preventDefault();const btn=e.currentTarget.querySelector('button');btn.disabled=true;$('gate-status').textContent='Unlocking…';
- try{
-  const k=await derive($('password').value.trim());await openAmy(k);
-  if($('remember').checked){try{sessionStorage.setItem(sessionKey,b64(await crypto.subtle.exportKey('raw',k)));}catch{}}
-  $('password').value='';
- }catch{$('gate-status').textContent='Could not unlock. Check your password.';}
- finally{btn.disabled=false;}
+$('lock-btn').onclick=async()=>{
+ await queue;
+ try{await JobSiteAuth.forget();location.reload();}catch{report('This browser could not lock the site.');}
 };
 $('tab-'+(amy?'amy':'general')).setAttribute('aria-current','page');
-if(amy){
- $('lock').hidden=false;
- const remembered=readSession();
- if(remembered)crypto.subtle.importKey('raw',bytes(remembered),'AES-GCM',true,['encrypt','decrypt']).then(openAmy).catch(clearSession);
-}else{readGeneral(read(root+'general:active',profiles[0].id));}
-})();</script></body></html>
+JobSiteAuth.mount({gate:$('lock'),form:$('unlock'),password:$('password'),remember:$('remember'),message:$('gate-status'),open:async key=>{
+ if(amy)await openAmy(key);else readGeneral(read(root+'general:active',profiles[0].id));
+}});
+})();
+</script></body></html>
