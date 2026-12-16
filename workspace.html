@@ -4,20 +4,20 @@
 :root{color-scheme:dark;--bg:#12192c;--panel:#211d40;--surface:#2c2850;--line:#4e4973;--text:#f5f2ff;--muted:#cbc5e4;--gold:#ffdc73;--best:#43d8a0;--good:#e0e674;--stretch:#ffb076;--unrated:#a8bcdc}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:radial-gradient(ellipse at top,#29324f,var(--bg) 58%);color:var(--text);font:16px/1.5 system-ui,sans-serif;min-height:100vh}header{background:#1d1939;border-bottom:1px solid var(--line)}header>div,main{max-width:1480px;margin:auto;padding:1rem clamp(.85rem,2.5vw,2.1rem)}header>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem}nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}nav a,button,.button{color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:.6rem;min-height:42px;padding:.52rem .75rem;font:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}nav a[aria-current],.primary{background:var(--gold);color:#221a2b;border-color:var(--gold);font-weight:800}button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}:focus-visible{outline:2px solid var(--gold);outline-offset:3px}input,select,textarea{min-height:42px;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);color:var(--text);padding:.45rem .65rem;font:inherit;max-width:100%}textarea{width:100%;resize:vertical}label{display:grid;gap:.2rem;color:var(--muted)}a{color:var(--gold)}h1,h2,h3,p{margin:.1rem 0 .55rem}h1{font-size:clamp(1.65rem,4vw,2.35rem)}h2{font-size:1.12rem}.muted,small{color:var(--muted)}.status{min-height:1.5rem}.panel{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1rem}.hero{margin-bottom:1rem}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem;margin:.65rem 0}.main-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1rem;align-items:start;margin-top:1rem}.detail{max-height:75vh;overflow:auto}.detail[data-fit]{border-inline-start:5px solid var(--fit)}[data-fit=best]{--fit:var(--best)}[data-fit=good]{--fit:var(--good)}[data-fit=stretch]{--fit:var(--stretch)}[data-fit=unrated]{--fit:var(--unrated)}.legend{margin:.55rem 0;font-size:.86rem}.legend span{padding:.18rem .45rem;border-radius:1rem;border:1px solid var(--fit);color:var(--fit)}.canvas{position:relative;isolation:isolate;min-height:360px;height:clamp(360px,45vw,550px);border:1px solid var(--line);border-radius:.8rem;background:radial-gradient(ellipse,#2a345b 0%,#151629 72%);overflow:hidden}.canvas svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.canvas .core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:.8rem;font-weight:800}.node{position:absolute;max-width:clamp(76px,20%,160px);min-height:36px;transform:translate(-50%,-50%);padding:.25rem .38rem;color:var(--text);border-color:var(--fit);text-align:center;font-size:clamp(.67rem,1.45vw,.9rem);line-height:1.14;overflow-wrap:anywhere;background:#191731}.node:hover,.node:focus-visible{z-index:3;transform:translate(-50%,-50%) scale(1.12)}.node[aria-pressed=true]{border-color:var(--fit);color:var(--text);box-shadow:0 0 13px var(--fit);z-index:2}.web .node{box-shadow:.22em .28em 0 #100b21}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.55rem}.cards button{display:block;text-align:left;border-left:4px solid var(--fit);overflow-wrap:anywhere}.cards button span{display:block}.block{margin-top:.85rem}.gate{max-width:29rem;margin:2rem auto}.wide{display:block;width:100%}.title-meta{display:flex;gap:.5rem;flex-wrap:wrap;margin:.45rem 0}.source-links a{min-height:39px}.tag{font-size:.8rem;background:#131625;border-radius:1rem;padding:.2rem .56rem}.section-title{margin-top:.75rem}.footer-note{font-size:.84rem;margin-top:.85rem}.scroll-small{max-height:240px;overflow:auto}@media(max-width:750px){.main-grid{grid-template-columns:1fr}.detail{max-height:none;overflow:visible}.canvas{height:375px}.node{font-size:.68rem;max-width:22%}.gate{margin:1rem auto}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style></head><body>
-<header><div><strong>Job Search Workspaces</strong><nav aria-label="Workspaces"><a href="./">Dad</a><a href="workspace.html?view=personal" id="tab-amy">My Search</a><a href="workspace.html?view=general" id="tab-general">General</a></nav></div></header>
+<header><div><strong>Job Search Workspaces</strong><nav aria-label="Workspaces"><a href="workspace.html?view=general" id="tab-general">General</a><a href="./">Dad</a><a href="workspace.html?view=personal" id="tab-amy">Amy</a></nav></div></header>
 <main>
 <section class="panel gate" id="lock" hidden><h1>Unlock My Search</h1><p class="muted">Unlock your workspace. Dad has a different password and cannot open this tab with his.</p><form id="unlock"><label>Workspace password<input id="password" type="password" autocomplete="current-password" required></label><button class="primary block">Unlock</button><label class="block"><span><input type="checkbox" id="remember" style="min-height:auto"> Keep unlocked in this tab</span></label></form><p id="gate-status" role="status" class="status"></p></section>
 <div id="workspace" hidden>
 <section class="panel hero">
 <div class="row"><h1 id="heading"></h1><button type="button" id="lock-btn" hidden>Lock My Search</button></div>
-<p class="muted" id="intro"></p>
+<p class="muted" id="intro"></p><div id="personal-summary" class="block" hidden></div>
 <div class="row" id="profiles" hidden><label>Local workspace<select id="profile-picker"></select></label><form id="profile-add" class="row"><label>New workspace name<input name="name" maxlength="40" required placeholder="e.g. Sam"></label><button type="submit">Create workspace</button></form></div>
 <form id="prefs"><div class="formgrid">
 <label>Search terms<input id="keywords" maxlength="150" placeholder="e.g. program manager"></label>
 <label>Location<input id="location" maxlength="100" placeholder="e.g. Richmond, VA"></label>
 <label>Work setup<select id="setup"><option value="">Any</option><option>Remote</option><option>Hybrid</option><option>On-site</option></select></label>
 </div><div class="row"><button class="primary" type="submit">Build search links</button><button type="button" id="add-toggle" aria-controls="add-form" aria-expanded="false">Add a job</button></div></form>
-<div class="row source-links block" id="links" aria-label="Job search links"></div><p class="footer-note muted">These links open job boards. Add postings you want to track here; this workspace is not part of Dad’s automatic search.</p>
+<div class="row source-links block" id="links" aria-label="Job search links"></div><p class="footer-note muted" id="search-hint">These links open job boards. Add postings you want to track here; this workspace is not part of Dad’s automatic search.</p>
 <form id="add-form" class="block" hidden><h2>Add a job from a posting</h2><div class="formgrid">
 <label>Job title<input name="title" maxlength="140" required></label><label>Company<input name="company" maxlength="100" required></label>
 <label>Posting link (HTTPS)<input name="url" type="url" placeholder="https://" required></label><label>Location / work setup<input name="place" maxlength="100"></label>
@@ -25,10 +25,10 @@
 </div><button class="primary">Save job</button></form><p id="announce" class="status footer-note" role="status"></p></section>
 <div class="row" aria-label="Job views"><button type="button" data-view="rings" aria-pressed="true">Classic rings</button><button type="button" data-view="web" aria-pressed="false">Idea web</button><button type="button" data-view="list" aria-pressed="false">List</button><button type="button" data-view="planner" aria-pressed="false">Fiscal planner</button><button type="button" data-view="active" aria-pressed="false">Act on this</button><button type="button" data-view="archive" aria-pressed="false">Archive</button></div>
 <div class="main-grid"><section class="panel" aria-labelledby="map-label"><div class="row"><h2 id="map-label">Job map</h2><label>Show<select id="filter"><option value="">All active jobs</option><option value="unreviewed">Unreviewed</option><option value="interested">Interested</option><option value="act">Act on this</option></select></label></div>
-<div class="row legend" id="legend"><span data-fit="best">Best fit</span><span data-fit="good">Good fit</span><span data-fit="stretch">Stretch</span><span data-fit="unrated">Unrated</span></div><div id="results"></div></section>
+<div class="row" id="personal-filter" hidden><label>Work setup<select id="private-mode"><option value="">Remote first</option><option value="remote">U.S. remote</option><option value="local">Local hybrid / in-person</option></select></label></div><div class="row legend" id="legend"><span data-fit="best">Best fit</span><span data-fit="good">Good fit</span><span data-fit="stretch">Stretch</span><span data-fit="unrated">Unrated</span></div><div id="results"></div></section>
 <section class="panel detail" id="detail" aria-label="Job detail"></section></div>
 <p class="footer-note muted" id="storage-note"></p></div></main>
-<script id="amy-seed" type="application/json">{"v":1,"salt":"I1KUu0mJ0mDFyF4BI0JGJg==","iv":"ZJ5N0GqpXEMrgf5S","iterations":600000,"data":"nALnr8frAa25wkCODHCy4TCNvooDy3Jbwn3tFwtKehcPtvW4jmV9Z9OYFspmOdGMJz8vrdfoHv1DQjqPo9ac3OfBKkVFkDcHr78TDHUIh9y2m2UOTXGu+qDUeuq5sjO1ogmJ+m2mEGFYbWNUiGxrjzUmljrCV3+WJW1P+2XWrdiC+rXQ6pb+D0Cbm+fqsI2C3m9+X8ZHeH92L7CFAo/AumyMudIYgtus4pgdd22cKxF5Eo2wr2jXlKKs5HBFp9PSfqTqmGYms0kjhG9zgMif70BHf0NTY4uqDEysQHiZ5FFe0TB3K5dOzGUCv0hmaIO6NLh/uMHm5AYo2IKgophdC7dH4HJzgm8l0waFSAaaVVIpr8QedWC4gbbxqRP58Kjko+NcnipDgUxjPwHOlpRmmNQ6Glz6d8faNFHnGHQwcIaO7GUEvUSKvXGOhwkQYN5xlSCG9Xzi/oasyhoVEkzECd9U2GcisMUiHvX95JbAxUx4/MWyti0CxXfUf/9dNzFgLWmGI4vb3RlIZUAtoJxJk/T+rXxTnLagpEptoHp8A30D79lW/evSITdns40BElG65e+FhLQc5GGWXzXbSFeZoqjjWLgFPrDuDVW4UdwqxouZPXTvD9iG5O0PYxxAk9w9f21p98/CsyeFfwjuRqtcStPg5nWj3Qa47xaJrUmpgSCY5wkP4S/jzN1H+Ek6mT1bLNGb3gBqlRhb3YOuuQbSSg=="}</script>
+<script id="amy-seed" type="application/json">{"v":1,"salt":"jy8iOjR28exyx6bp47RsUA==","iv":"+RMalMRuiKZZSt/q","iterations":600000,"data":"MlVsx7yDqiLL/t8tbJeh+XgagmoslJbQYMxLETwMInMEHW4OcaGHQPYh2Xj5pF2lW3F7k/p9AiXmEZe8Rk+A6vHN2oZGcAxxTMCO5+lfdac1hC932BiANbhp+bqv49k/9ive40SdAuBMBbbsZAGqfwTExwutEedPp0Io78Ejp8mtZlSt6X8HNSbpcJKPPcqoxkkNx70nnxwVEWxWtA5Tg0NJv0W3Us70YnviAfXTDQLWPtMhFLi9ffLHPyY60YoZNoF2bBIlNYdWcFOT8gwIjaJ/ZHfWGqG60IRhbawsX1FQxioSWkiivbv/MVA9eaKQTK3soNlHG99XSDG/BWhesXihDuiJxIw6PY0iFo/QwQfxkblTAUUpfU22TcLtKO3CMW9TMy3YwbuWNQBwwrlJ8roDott4yek8q0q/ADGRjPQcTOcfTrUsDmyPWKHI1QKEhOaexj+qjRfBgPRhajLIlgILJBou553AV6DrLzF8cSZ/W7xGbzgx2xuwS6Qce8SwvuNtf32ddH42XreUQml7oWFHtQV2MffXHrnl0DD/XnNOnKO734b0U7K/Q9KsjVdDk+PlmRvJUoldrDfJ91BlHyOeA8omI0NauDFGH5DJu0dT/I+lR0UrUj2LWiTjvTmoKLPRKfqWXy1DEjKcO0hN+szylAe534md3jMWW9j5RAzJVyGaZ5soWEKHBMzU3wxGxYGqGbnvBCCPoJqm0+H6lOcFxCmX3fBbzBzWlTytCDHCjtzm3nLdOpywogfdl8LoJzhMXhfe/qmCpMOnO7LQs6k/3qOdIxluBTRukF/55FMqtBcnuu41xpYpvE+GV6hNq8dpgEnmgZ4c87f+LN+xQVabvQWhSqhIW5puPflzMkFmzyas+TfolWqk1GWJy/CdjIxX9yPsD4T4Zzgcuucp8AKSQoUSFLHoSec9ooqF7+bcerUCSwtHtebdocxF5rxTlOuPOP9u1mf1pubhDC3HhwJyNAvPA5XfNOWIphgS4Kp6AgOzDUuBEEVyNSmIJ6GNasuPMDzjT3bp+fmS52b+8zVNunAd5S89YYmf7PiYOKIu4V25omIACOtz19czRkkSfma2cyKBIt5y/GtFXWhIRCEyd+iTRV0B7nLhpQHtOoSguiVtvB1F7iHHHLD9z2Y8WQR/HeQb2yE5FaETH5MeZyjMHWv2u8fozkNtUSD6FZlE0/GGOqMEYBUeRn0XaZSXLwUQcoo528nvAVmDQJO7xFp+lpX+PSEi6XK0oZm6BF33ROY1zecPg+ImRbuJ1JpFpzCCW3mQJ0SVHiv8sBGatjwaetI90Y3m066vM/Yy44C9pZv1FJTBOjUpXnlx/5SQfEX8L2OUw4JmUNgF7DjsWU3X74uPo3Ybkl0VlaTQdvrFk9YMN6Lp9OU8U9cmwxOp7aqFgyffl27YhjHGHdzLPqEw3q330KhuGm25vlKpglrpcw7IuicazNU1uRmD3ikefdRcwltjDAkNI0DuuCwfMHyeJr5hLD0nPyAIIxaD4Sqow8WV4Mas41Eu5L0Dhry+XDk1xYYzefCYu7+p19f8FlpRzGKnZjBPh/bXfSvCM0sXkKxk6+TKoCwzgHyv4tstoApb3vL19rFlxeI+gi8WYAJymBPkwcPix5FYFDPDsO2hjQ+fw0D6ekMjgXaDd3X71iXIA3r3jgAETzdepMjFnlnMJAs2crYTSj1Cmj8WL9CWxIekHDlCH2g6EyVkO2LdBQ7gnXf70yoasFvk6MEJk5NEFkhXEnWooP2D7y7t6TdcPsW0KJm4byny6IqJGulXAhZGzu5uXVTCLjrHejH25UkzM0RmhpCHo8pOdecdh15VTXnXQA0H/EmoeT0RGuAnvKM="}</script>
 <script>(()=>{
 'use strict';
 const $=id=>document.getElementById(id), amy=new URLSearchParams(location.search).get('view')==='personal';
@@ -82,7 +82,12 @@ async function openAmy(k){
  const saved=read(amyKey,null);
  let state=initial;
  if(saved){
-  try{state=await openBox(saved,k);}catch{throw Error('Saved workspace could not be read');}
+  try{
+   const local=await openBox(saved,k), prior=new Map(local.jobs.map(j=>[j.id,j]));
+   const newJobs=initial.jobs.map(j=>{const p=prior.get(j.id);prior.delete(j.id);return p?{...j,fit:p.fit,status:p.status,target:p.target,notes:p.notes,checkedAt:p.checkedAt}:j;});
+   const previousDefaults=local.prefs.setup===''&&local.prefs.location==='Newport News, VA'&&local.prefs.keywords==='elementary math curriculum instructional design';
+   state={...initial,prefs:previousDefaults?initial.prefs:local.prefs,jobs:[...newJobs,...prior.values()]};
+  }catch{throw Error('Saved workspace could not be read');}
  }
  key=k;data=state;
  start();
@@ -97,6 +102,7 @@ function buildLinks(){
  const p=data.prefs,b=$('links'),q=p.keywords||'jobs',where=p.location;
  b.replaceChildren();
  const targets=[
+  ...(amy?[['Local curriculum search','https://www.google.com/search?'+new URLSearchParams({q:q+' Newport News Virginia hybrid on-site careers'})]]:[]),
   ['LinkedIn','https://www.linkedin.com/jobs/search/?'+new URLSearchParams({keywords:q,location:where,...(p.setup?{'f_WT':{'Remote':'2','Hybrid':'3','On-site':'1'}[p.setup]}:{})})],
   ['Indeed','https://www.indeed.com/jobs?'+new URLSearchParams({q:q+(p.setup?' '+p.setup:''),l:where})],
   ['Find employer postings','https://www.google.com/search?'+new URLSearchParams({q:[q,where,p.setup,'careers jobs'].filter(Boolean).join(' ')})]];
@@ -109,6 +115,19 @@ function start(){
  $('profile-picker').replaceChildren(...profiles.map(x=>new Option(x.name,x.id)));
  $('profile-picker').value=profile;$('profiles').hidden=amy;
  $('heading').textContent=amy?(data.name||'My Search'):(profiles.find(x=>x.id===profile)?.name||'General')+' Job Search';
+ $('personal-summary').hidden=!amy;$('personal-filter').hidden=!amy;
+ if(amy){
+  $('private-mode').value='';
+  $('search-hint').textContent='Search links open job boards. The daily verified pull is separate and checks your remote-first and 10-mile local rules.';
+  const n=$('personal-summary'),d=el('details'),ul=el('ul');
+  d.append(el('summary','How jobs are matched to your background'));
+  for(const x of data.highlights||[])ul.append(el('li',x));
+  d.append(ul);n.replaceChildren(d);
+  if(data.searchChecked)n.append(el('p','Last verified search: '+formatDate(data.searchChecked),'muted'));
+  if(data.alternative&&urlOf(data.alternative.url)){
+   const a=el('details');a.append(el('summary','Optional remote contract (not a permanent match)'),link(data.alternative.title,data.alternative.url),el('p',data.alternative.summary,'muted'));n.append(a);
+  }
+ }
  $('intro').textContent=data.focus||(amy?'Your private career search.':'A blank tracker you can set up for any kind of job.');
  $('storage-note').textContent=amy?'Your saved jobs and notes are encrypted in this browser. They do not sync to Dad’s tab or other devices.':'Jobs and preferences stay in this browser. Anyone using the same browser profile can open these local workspaces.';
  $('keywords').value=data.prefs.keywords;$('location').value=data.prefs.location;$('setup').value=data.prefs.setup;
@@ -146,8 +165,15 @@ function drawMap(rows,web){
  $('results').append(layer);
  if(rows.length>show.length)$('results').append(el('p','The map shows '+show.length+' cards. Every result is listed below.','muted block'));
 }
+function formatDate(s){return new Date(s).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});}
+function mode(j){return j.mode||(/hybrid/i.test(j.place)?'hybrid':/remote/i.test(j.place)?'remote':/on.site|in.person/i.test(j.place)?'onsite':'');}
 function draw(){
- const rows=data.jobs.filter(j=>view==='archive'?j.status==='archive':j.status!=='archive'&&(view==='active'?j.status==='act':view==='planner'?true:!$('filter').value||j.status===$('filter').value));
+ let rows=data.jobs.filter(j=>view==='archive'?j.status==='archive':j.status!=='archive'&&(view==='active'?j.status==='act':view==='planner'?true:!$('filter').value||j.status===$('filter').value));
+ if(amy&&['rings','web','list'].includes(view)){
+  const pick=$('private-mode').value;
+  rows=rows.filter(j=>!pick||(pick==='remote'?mode(j)==='remote':['hybrid','onsite'].includes(mode(j))));
+  rows.sort((a,b)=>Number(mode(b)==='remote')-Number(mode(a)==='remote'));
+ }
  const map=view==='rings'||view==='web';
  $('map-label').textContent={rings:'Classic rings',web:'Idea web',list:'Job cards',planner:'Fiscal planner',active:'Act on this',archive:'Archive'}[view];
  $('legend').hidden=!map;$('filter').parentElement.hidden=view==='archive'||view==='active'||view==='planner';
@@ -186,7 +212,18 @@ function detail(j){
  const r=el('div',undefined,'formgrid'),[fit,fitSel]=field('Fit',fits,j.fit),[stat,stateSel]=field('Review',states,j.status);
  const date=el('label','Target date'), input=el('input');input.type='date';input.value=j.target||'';date.append(input);
  r.append(fit,stat,date);n.append(r);
- if(j.context)n.append(el('p',j.context,'muted'));
+ if(j.context)n.append(el('p','Why it fits: '+j.context,'muted'));
+ if(amy){
+  if(j.posted)n.append(el('p','Employer posted: '+j.posted,'muted'));
+  if(j.verifiedAt||j.checkedAt)n.append(el('p','Last checked: '+formatDate(j.checkedAt||j.verifiedAt),'muted'));
+  if(j.status!=='archive')n.append(action('Still accepting applications',()=>{j.checkedAt=new Date().toISOString();persist();draw();report('Saved your posting check.');},'block'));
+  const prep=el('details',undefined,'block');prep.append(el('summary','Application prep'));
+  if(j.watch)prep.append(el('p','Check before applying: '+j.watch));
+  prep.append(el('p',j.portfolio||'Portfolio idea: pair a standards-aligned elementary math lesson with its exit ticket and a short note on how you adapted it for virtual or hybrid learners. Use fictional student examples.'));
+  const out=el('textarea');out.rows=5;out.setAttribute('aria-label','Editable interest email');
+  prep.append(action('Draft an interest email',()=>{out.value='Subject: Interest in '+j.title+'\n\nHello '+j.company+' hiring team,\n\nI’m interested in the '+j.title+' role. I teach fourth-grade math and lead a grade-level team. I hold a B.S. in Mathematics and a Master of Arts in Teaching and have developed materials for in-person, virtual, and hybrid instruction. I’d welcome the chance to share relevant work samples and learn more about the role.\n\nThank you,\nAmy';out.focus();}),out);
+  prep.append(el('p','Interview question: How do teachers test new materials, and what would I own in the first quarter?','muted'));n.append(prep);
+ }
  const label=el('label','Notes / next step'), notes=el('textarea');notes.maxLength=3000;notes.rows=3;notes.value=j.notes||'';label.append(notes);n.append(label);
  n.append(action('Save review',()=>{
   j.fit=fitSel.value;j.status=stateSel.value;j.target=input.value;j.notes=notes.value;persist();
@@ -206,7 +243,7 @@ $('add-form').onsubmit=e=>{
  view='rings';$('filter').value='';choose(j);report('Job added to this workspace.');
 };
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;draw();});
-$('filter').onchange=draw;
+$('filter').onchange=draw;$('private-mode').onchange=draw;
 $('profile-picker').onchange=e=>readGeneral(e.target.value);
 $('profile-add').onsubmit=e=>{
  e.preventDefault();if(amy)return;
