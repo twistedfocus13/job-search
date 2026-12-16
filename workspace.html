@@ -187,7 +187,7 @@ const quickBoards=[['amplify','Amplify'],['kiddom','Kiddom'],['primer','Primer']
 let amyQuickBusy=false;
 function payInFeed(d){
  const bands=(d.compensation?.compensationTiers||[]).flatMap(t=>t.components||[]);
- const p=bands.find(x=>x.compensationType==='Salary'&&x.interval==='1 YEAR'&&x.currencyCode==='USD'&&Number.isFinite(x.minValue)&&x.minValue>=60000);
+ const p=bands.find(x=>x.compensationType==='Salary'&&x.interval==='1 YEAR'&&x.currencyCode==='USD'&&Number.isFinite(x.minValue)&&x.minValue>=65000);
  return p?(p.summary||Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(p.minValue)+' annually'):'';
 }
 function toQuickJob(j,board,name){
