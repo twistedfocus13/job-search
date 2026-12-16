@@ -1105,6 +1105,34 @@ function getJobs(data,company){
 document.addEventListener('DOMContentLoaded',()=>{
  const btn=document.getElementById('pages-search-now'), msg=document.getElementById('pages-search-status');
  if(!btn||!msg)return;
+ const key='dad-pages-last-manual-pull-v1';
+ const stamp=document.createElement('span');
+ stamp.className='js-sub';
+ stamp.id='pages-last-pull';
+ stamp.setAttribute('role','status');
+ msg.after(stamp);
+ const format=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+ const parse=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\dT/.test(value)&&Number.isFinite(Date.parse(value))?Date.parse(value):0;
+ let manual=0,automatic=0;
+ function readManual(){
+  try{manual=Math.max(manual,parse(localStorage.getItem(key)));}catch{}
+ }
+ function render(){
+  const fromManual=manual>0&&manual>=automatic;
+  const latest=fromManual?manual:automatic;
+  stamp.textContent=latest?'Last pull: '+format.format(latest)+' ('+(fromManual?'manual, this browser':'automatic')+')':'Last pull: not recorded yet';
+ }
+ async function refreshAutomatic(){
+  try{
+   const r=await fetch('./last-pull.json',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(5000)});
+   if(r.ok){const data=await r.json();automatic=Math.max(automatic,parse(data.completedAt));}
+  }catch{}
+  render();
+ }
+ readManual();render();refreshAutomatic();
+ window.addEventListener('storage',e=>{if(e.key===key){readManual();render();}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){readManual();render();refreshAutomatic();}});
+ window.setInterval(()=>{if(!document.hidden)refreshAutomatic();},5*60*1000);
  btn.onclick=async()=>{
   if(!window.__dadAdd)return;
   btn.disabled=true;msg.textContent='Checking public employer job boards...';
@@ -1118,6 +1146,9 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(!ok.length){msg.textContent='No source responded. Existing cards are unchanged.';return;}
    const n=window.__dadAdd(ok.flatMap(x=>x.value));
    if(n && typeof window.load==='function')await window.load();
+   manual=Date.now();
+   try{localStorage.setItem(key,new Date(manual).toISOString());}catch{}
+   render();
    msg.textContent=n+' new matching '+(n===1?'role':'roles')+' on this page. Checked '+ok.length+' of '+boards.length+' employer feeds. Shared additions arrive with the next published update.';
   }catch{msg.textContent='Search did not finish. Try again.';}finally{btn.disabled=false;}
  };
