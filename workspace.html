@@ -63,6 +63,7 @@ async function sealBox(model,k){
 }
 function persist(){
  const snapshot=JSON.stringify(data), k=key, storeKey=storageKey();
+ if(!amy){if(!safeStore(storeKey,snapshot))report('Could not save in this browser. Changes are only available for this visit.');return;}
  queue=queue.catch(()=>{}).then(async()=>{
   let serialized=snapshot;
   if(amy){
