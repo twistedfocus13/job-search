@@ -48,6 +48,8 @@ body.amy-layout[data-dad-scene="mountain"]::after{background:linear-gradient(180
 body.amy-layout[data-dad-scene="coastal"]::after{background:linear-gradient(180deg,#08172b55,#07142472),url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201440%20840%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%221440%22%20height%3D%22840%22%20fill%3D%22%23203c56%22%2F%3E%3Ccircle%20cx%3D%221110%22%20cy%3D%22246%22%20r%3D%2268%22%20fill%3D%22%23ecaf87%22%2F%3E%3Cpath%20d%3D%22M0%20402h1440v438H0z%22%20fill%3D%22%23245568%22%2F%3E%3Cpath%20d%3D%22M0%20448Q208%20423%20465%20450T1000%20447%201440%20445M0%20510Q230%20485%20500%20514T1050%20506%201440%20515M0%20605Q260%20570%20540%20600T1160%20600%201440%20582%22%20stroke%3D%22%2370a6a6%22%20opacity%3D%22.5%22%20stroke-width%3D%224%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M0%20577Q175%20521%20380%20613T760%20710L797%20840H0Z%22%20fill%3D%22%23132a3d%22%2F%3E%3Cpath%20d%3D%22M0%20599Q170%20540%20360%20638T690%20760%22%20fill%3D%22none%22%20stroke%3D%22%239e8173%22%20stroke-width%3D%227%22%20opacity%3D%22.55%22%2F%3E%3Cg%20stroke%3D%22%230c2439%22%20stroke-width%3D%225%22%3E%3Cpath%20d%3D%22M62%20535v-68l45-35%2045%2035v68z%22%20fill%3D%22%23c58670%22%2F%3E%3Cpath%20d%3D%22M168%20531v-99l39-30%2043%2030v99z%22%20fill%3D%22%23769f9e%22%2F%3E%3Cpath%20d%3D%22M261%20552v-75l37-27%2040%2027v75z%22%20fill%3D%22%23b68c77%22%2F%3E%3Cpath%20d%3D%22M349%20574v-77l43-34%2043%2034v77z%22%20fill%3D%22%237894a7%22%2F%3E%3Cpath%20d%3D%22M1370%20538h-46l9-127h28z%22%20fill%3D%22%23e3cbb0%22%2F%3E%3Cpath%20d%3D%22M1321%20412h54l-26-25z%22%20fill%3D%22%23e49883%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M94%20482h24m78-31h22m65%2040h27m70%2028h25%22%20stroke%3D%22%23ffe4ad%22%20stroke-width%3D%229%22%2F%3E%3C%2Fsvg%3E') center bottom/cover no-repeat}
 body.amy-layout[data-dad-scene="simple"]::after{background:#121829}
 body.amy-layout[data-dad-scene="cyber"]::after{background:linear-gradient(#5ad8ff1b 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,#5ad8ff1b 1px,transparent 1px) 0 0/44px 44px,radial-gradient(ellipse at 78% 73%,#481c68,#111830 52%,#0b1223 85%)}
+
+.amy-searchbar #amy-search-now{order:0;min-height:44px}.amy-layout .canvas button.core{border:2px solid #f991c7;cursor:pointer;font-size:.8rem}.amy-layout .canvas button.core:hover{background:#a9246a}.amy-layout .canvas button.core:disabled{cursor:wait;opacity:.75}.amy-layout .school-planner-group h3{margin-bottom:.12rem}
 </style></head><body>
 <header><div><strong>Job Search Workspaces</strong><nav aria-label="Workspaces"><a href="workspace.html?view=general" id="tab-general">General</a><a href="./">Dad</a><a href="workspace.html?view=personal" id="tab-amy">Amy</a></nav></div></header>
 <main>
@@ -135,7 +137,7 @@ async function openAmy(master){
    const local=imported||await openBox(saved,k), prior=new Map(local.jobs.map(j=>[j.id,j]));
    const newJobs=initial.jobs.map(j=>{const p=prior.get(j.id);prior.delete(j.id);return p?{...j,fit:p.fit,status:p.status,target:p.target,notes:p.notes,checkedAt:p.checkedAt}:j;});
    const previousDefaults=local.prefs.setup===''&&local.prefs.location==='Newport News, VA'&&local.prefs.keywords==='elementary math curriculum instructional design';
-   state={...initial,prefs:previousDefaults?initial.prefs:local.prefs,jobs:[...newJobs,...prior.values()]};
+   state={...initial,prefs:previousDefaults?initial.prefs:local.prefs,quickChecked:local.quickChecked,jobs:[...newJobs,...prior.values()]};
   }catch{throw Error('Saved workspace could not be read');}
  }
  key=k;data=state;
@@ -159,6 +161,75 @@ function buildLinks(){
   const u=urlOf(item[1]);if(u)b.append(link(item[0],u,'button'));
  }
 }
+const NNPS_SY=[
+ {n:1,from:'2026-08-24',to:'2026-11-02',label:'Aug 24 to Nov 2'},
+ {n:2,from:'2026-11-03',to:'2027-01-22',label:'Nov 3 to Jan 22'},
+ {n:3,from:'2027-01-23',to:'2027-04-02',label:'Jan 23 to Apr 2'},
+ {n:4,from:'2027-04-03',to:'2027-06-08',label:'Apr 3 to Jun 8'}
+];
+const nnpsSource='https://www.nnschools.org/calendars/schoolscheduleinfo.pdf#page=9';
+function schoolToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+function schoolQuarter(date){return NNPS_SY.find(q=>date>=q.from&&date<=q.to);}
+function drawSchoolPlanner(rows){
+ const dest=$('results'),q=schoolQuarter(schoolToday()),intro=el('p',q?'Quarter '+q.n+' is current. ':'No quarter in progress. ','muted');
+ intro.append(document.createTextNode('Set a target date on a job card to plan it. '),link('NNPS marking periods',nnpsSource));dest.append(intro);
+ function group(title,items,range){
+  const wrap=el('div',undefined,'panel block school-planner-group');wrap.append(el('h3',title));
+  if(range)wrap.append(el('p',range,'muted'));
+  const cards=el('div',undefined,'cards');items.sort((a,b)=>(a.target||'').localeCompare(b.target||'')).forEach(j=>cards.append(card(j,true)));
+  wrap.append(items.length?cards:el('p','No jobs planned here.','muted'));dest.append(wrap);
+ }
+ for(const part of NNPS_SY)group('Quarter '+part.n+(q===part?' · Current':''),rows.filter(j=>schoolQuarter(j.target)===part),part.label);
+ group('Summer or other dates',rows.filter(j=>j.target&&!schoolQuarter(j.target)));
+ const unplanned=rows.filter(j=>!j.target);if(unplanned.length)group('Not yet scheduled',unplanned);
+}
+const quickBoards=[['amplify','Amplify'],['kiddom','Kiddom'],['primer','Primer'],['instructure','Instructure'],['openai','OpenAI']];
+let amyQuickBusy=false;
+function payInFeed(d){
+ const bands=(d.compensation?.compensationTiers||[]).flatMap(t=>t.components||[]);
+ const p=bands.find(x=>x.compensationType==='Salary'&&x.interval==='1 YEAR'&&x.currencyCode==='USD'&&Number.isFinite(x.minValue)&&x.minValue>=60000);
+ return p?(p.summary||Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(p.minValue)+' annually'):'';
+}
+function toQuickJob(j,board,name){
+ const title=String(j.title||'').trim(),loc=String(j.location||''),desc=String(j.descriptionPlain||''),url=urlOf(j.jobUrl),pay=payInFeed(j);
+ if(!title||!url||new URL(url).hostname!=='jobs.ashbyhq.com'||!j.id||j.isListed===false||String(j.employmentType).toLowerCase()!=='fulltime'||j.isRemote!==true||!/\b(?:US|USA|U\.S\.|United States)\b/i.test(loc)||!pay)return null;
+ if(/\b(contract(?:or)?|seasonal|part.time|fixed.term|temporary|freelance|tutor|teacher|coach|account executive|customer|support|implementation|sales|director|manager|principal engineer)\b/i.test(title))return null;
+ if(/\b(not (?:available|eligible) in Virginia|Virginia (?:not eligible|excluded)|not (?:hiring|open) in Virginia|visa only|manage a team of|direct reports|lead a team of|teach live|deliver live instruction|customer-facing role|work directly with students)\b/i.test(desc))return null;
+ const assessment=/\b(assessment|item writer|assessment editor|curriculum|learning design|instructional design|content QA|content quality)\b/i.test(title);
+ const operations=/\b(data analyst|reporting analyst|operations analyst|process analyst|business analyst|workflow|automation analyst|AI evaluation|model evaluation|quality analyst)\b/i.test(title);
+ if(!assessment&&!operations)return null;
+ if(assessment&&/\b(secondary only|grades (?:6[–-]12|9[–-]12)|high.school only)\b/i.test(title))return null;
+ const best=assessment&&/\b(elementary|K[–-]5|primary)\b/i.test(title+' '+desc.slice(0,1000));
+ return {id:'quick-'+board+'-'+String(j.id),title,company:name,url,mode:'remote',place:loc,pay,fit:best?'best':'good',status:'unreviewed',added:iso(),notes:'',target:'',verifiedAt:new Date().toISOString(),posted:j.publishedAt?String(j.publishedAt).slice(0,10):'',context:best?'Employer board lists elementary learning or assessment work.':'Employer board lists a potentially relevant individual-contributor role.',watch:'Quick match. Confirm Virginia eligibility, duties, health-plan/HSA option, and start timing with the employer.'};
+}
+const canon=q=>{try{const u=new URL(q);return u.hostname.toLowerCase()+u.pathname.toLowerCase().replace(/\/$/,'');}catch{return '';}};
+function paintQuick(){
+ const on=$('amy-search-now');if(on)on.disabled=amyQuickBusy;
+ const core=$('amy-map-search');if(core){core.disabled=amyQuickBusy;core.textContent=amyQuickBusy?'…':'Search';}
+ if(data?.quickChecked&&$('amy-last-pull'))$('amy-last-pull').textContent='Quick search: '+formatDate(data.quickChecked)+(data.searchChecked?' · Last full check: '+formatDate(data.searchChecked):'');
+}
+async function runAmyQuick(){
+ if(amyQuickBusy||!amy||!data)return;
+ amyQuickBusy=true;paintQuick();report('Checking employer boards for remote matches…');
+ try{
+  const passes=await Promise.allSettled(quickBoards.map(async ([slug,name])=>{
+   const r=await fetch('https://api.ashbyhq.com/posting-api/job-board/'+slug+'?includeCompensation=true',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8500)});
+   if(!r.ok)throw Error('Board unavailable');
+   const payload=await r.json();if(!Array.isArray(payload.jobs))throw Error('Invalid board response');
+   return payload.jobs.map(j=>toQuickJob(j,slug,name)).filter(Boolean);
+  }));
+  const done=passes.filter(x=>x.status==='fulfilled');
+  if(!done.length){report('No employer boards responded. No cards were changed.');return;}
+  const seen=new Set(data.jobs.map(j=>canon(j.url)));let added=0;
+  for(const j of done.flatMap(x=>x.value)){
+   if(seen.has(canon(j.url))||data.jobs.some(old=>old.id===j.id))continue;
+   seen.add(canon(j.url));data.jobs.unshift(j);added++;
+  }
+  data.quickChecked=new Date().toISOString();persist();draw();
+  report((added?'Added '+added+' new remote '+(added===1?'job':'jobs')+' in this browser.':'No new remote jobs met the quick filters.')+' Checked '+done.length+' of '+quickBoards.length+' boards. The daily search also checks local jobs and more sources.');
+ }catch{report('Search did not finish. Try again.');}finally{amyQuickBusy=false;paintQuick();}
+}
+
 function arrangeAmy(){
  document.body.classList.add('amy-layout');
  const w=$('workspace'),header=document.querySelector('header>div'),nav=header.querySelector('nav');
@@ -169,11 +240,13 @@ function arrangeAmy(){
  theme.append(select);actions.append(theme,$('lock-btn'),$('career-fit'));header.append(actions);
  const setTheme=v=>{const s=[...select.options].some(o=>o.value===v)?v:'mountain';select.value=s;document.body.dataset.dadScene=s;};
  setTheme(read(root+'amy:scene','mountain'));select.onchange=()=>{setTheme(select.value);safeStore(root+'amy:scene',JSON.stringify(select.value));};
- const top=el('div',undefined,'amy-searchbar'), search=el('details',undefined,'amy-search-tools'), head=el('summary','Find jobs');
- search.append(head);
- const searchBody=el('div',undefined,'amy-search-body'); searchBody.append($('prefs'),$('links'),$('search-hint'),$('personal-summary'));search.append(searchBody);
+ const top=el('div',undefined,'amy-searchbar');
+ const run=action('Search Now',runAmyQuick,'primary');run.id='amy-search-now';run.setAttribute('aria-describedby','announce');
  const last=el('span',undefined,'muted amy-last-pull');last.id='amy-last-pull';
- top.append(search,last,$('add-toggle'));
+ const add=$('add-toggle');
+ const oldSearch=el('div');oldSearch.hidden=true;oldSearch.append($('prefs'),$('links'),$('search-hint'),$('personal-summary'));
+ top.append(run,last,add);
+ modes.querySelector('[data-view="planner"]').textContent='School-year planner';
  const review=el('div',undefined,'amy-review-heading'), intro=el('div');
  intro.append($('heading'),$('intro'));review.append(intro,modes);
  const topFilters=el('div',undefined,'amy-top-filters');
@@ -183,13 +256,13 @@ function arrangeAmy(){
  mapSwitch.querySelector('[data-view="web"]').textContent='3D Idea Web';
  const mapBack=action('Web',()=>{view=mapView;draw();});mapBack.id='amy-open-map';modes.prepend(mapBack);
  mapLeft.append($('map-label'),mapSwitch);
- const q=el('div',undefined,'amy-quarter'),date=new Date(),quarter=Math.floor(date.getMonth()/3);
- q.append(el('small','Current fiscal quarter'),el('strong','FY '+date.getFullYear()+' Q'+(quarter+1)),el('small',['Jan 1 to Mar 31','Apr 1 to Jun 30','Jul 1 to Sep 30','Oct 1 to Dec 31'][quarter]));
+ const q=el('div',undefined,'amy-quarter'),part=schoolQuarter(schoolToday());
+ q.append(el('small',part?'Current school quarter':'School year'),el('strong',part?'2026–27 Q'+part.n:'2026–27'),el('small',part?part.label:'NNPS marking periods'));
  mapHead.append(mapLeft,q);
  const hint=el('p','Stronger matches sit closer to the center. Select a card to open it.','muted amy-map-hint');hint.id='amy-map-hint';
  map.prepend(mapHead,hint);map.append($('legend'));
  hero.classList.remove('panel');hero.classList.add('amy-flat-hero');
- const form=$('add-form'),report=$('announce');hero.replaceChildren(top,form,report,review,topFilters,$('profiles'));
+ const form=$('add-form'),report=$('announce');hero.replaceChildren(top,form,report,review,topFilters,$('profiles'),oldSearch);
  const div=el('div',undefined,'amy-divider');div.tabIndex=0;div.setAttribute('role','separator');div.setAttribute('aria-label','Resize map and details');div.setAttribute('aria-orientation','vertical');
  div.setAttribute('aria-valuemin','36');div.setAttribute('aria-valuemax','72');grid.insertBefore(div,$('detail'));
  let width=62;
@@ -224,7 +297,7 @@ function start(){
  $('storage-note').textContent=amy?'Saved jobs and notes stay encrypted in this browser. Anyone who unlocks this same browser can use the workspace; they do not sync elsewhere.':'Jobs and preferences stay in this browser. Anyone using the same browser profile can open these local workspaces.';
  $('keywords').value=data.prefs.keywords;$('location').value=data.prefs.location;$('setup').value=data.prefs.setup;
  selected='';view='rings';$('filter').value='';$('add-form').reset();$('add-form').hidden=true;
- $('add-toggle').setAttribute('aria-expanded','false');report('');buildLinks();draw();
+ $('add-toggle').setAttribute('aria-expanded','false');report('');if(!amy)buildLinks();draw();if(amy)paintQuick();
 }
 function choose(j,fromList=false){selected=j.id;draw();if(fromList&&matchMedia('(max-width: 750px)').matches)$('detail').scrollIntoView({block:'start',behavior:'instant'});}
 function card(j,focusMobile=false){
@@ -253,7 +326,8 @@ function drawMap(rows,web){
   const b=action(j.title,()=>choose(j,true),'node');b.dataset.fit=j.fit;b.style.left=x+'%';b.style.top=y+'%';
   b.title=j.title+' | '+j.company+' | '+fits[j.fit];b.setAttribute('aria-pressed',String(j.id===selected));layer.append(b);
  });
- layer.append(el('span','Search','core'));
+ if(amy){const b=action(amyQuickBusy?'…':'Search',runAmyQuick,'core');b.id='amy-map-search';b.disabled=amyQuickBusy;b.setAttribute('aria-label','Search now using your job preferences');b.setAttribute('aria-describedby','announce');layer.append(b);}
+ else layer.append(el('span','Search','core'));
  $('results').append(layer);
  if(rows.length>show.length)$('results').append(el('p','The map shows '+show.length+' cards. Every result is listed below.','muted block'));
 }
@@ -267,13 +341,15 @@ function draw(){
   rows.sort((a,b)=>Number(mode(b)==='remote')-Number(mode(a)==='remote'));
  }
  const map=view==='rings'||view==='web';
- $('map-label').textContent={rings:amy?'Job map overview':'Classic rings',web:amy?'Job map overview':'Idea web',list:'Job cards',planner:'Fiscal planner',active:'Act on this',archive:'Archive'}[view];
+ $('map-label').textContent={rings:amy?'Job map overview':'Classic rings',web:amy?'Job map overview':'Idea web',list:'Job cards',planner:amy?'School-year planner':'Fiscal planner',active:'Act on this',archive:'Archive'}[view];
  if(amy){const inWeb=map||view==='list';$('amy-open-map').setAttribute('aria-pressed',String(inWeb));$('personal-filter').hidden=!inWeb;$('amy-map-hint').hidden=!map;}
 
  $('legend').hidden=!map;$('filter').parentElement.hidden=view==='archive'||view==='active'||view==='planner';
  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
  $('results').replaceChildren();
- if(view==='planner'){
+ if(view==='planner'&&amy){
+  drawSchoolPlanner(rows);
+ }else if(view==='planner'){
   const date=new Date(), year=date.getFullYear(), fq=Math.floor(date.getMonth()/3)+1;
   $('results').append(el('p','Current: FY '+year+' Q'+fq+' (Jan–Dec fiscal year). Set a target date on a card to add it to a quarter.','muted'));
   for(let i=0;i<5;i++){
