@@ -927,7 +927,7 @@ body.dad-share [data-stock-ticker], body.dad-share [data-gre] { display:none!imp
 #dadGate .job-workspace-nav{margin:0 0 .3rem}
 @media(max-width:620px){body.dad-share>header>.job-workspace-nav{flex:1 0 100%;margin:.3rem 0}}
 </style></head>
-<body class="job-search-page dad-share"><div id="dadGate"><form id="dadForm"><h1>💼 PMO Job Search</h1><nav class="job-workspace-nav" aria-label="Job search workspaces"><a href="workspace.html?view=general">General</a><a href="./" aria-current="page">Dad</a><a href="workspace.html?view=personal">Amy</a></nav>
+<body class="job-search-page dad-share"><script src="./site-auth.js"></script><div id="dadGate"><form id="dadForm"><h1>💼 PMO Job Search</h1><nav class="job-workspace-nav" aria-label="Job search workspaces"><a href="workspace.html?view=general">General</a><a href="./" aria-current="page">Dad</a><a href="workspace.html?view=personal">Amy</a></nav>
 <label for="dadPass">Password</label><input id="dadPass" type="password" autocomplete="current-password" required>
 <label class="dad-remember"><input id="dadRemember" type="checkbox"> Remember this device</label><small>Use only on a trusted device.</small><button type="submit">Unlock</button><p id="dadErr" role="status" aria-live="polite"></p></form></div>
 <style>
@@ -1057,7 +1057,7 @@ document.addEventListener('DOMContentLoaded', async () => {
  const remember=document.getElementById('dadRemember'),lock=document.getElementById('dad-lock-device'),submit=f.querySelector('button');
  lock.onclick=async()=>{
   lock.disabled=true;
-  try{await dadDeviceKey('delete');location.reload();}
+  try{await JobSiteAuth.forget();location.reload();}
   catch{lock.disabled=false;lock.textContent='Could not lock. Try again.';}
  };
  f.onsubmit=async e=>{
@@ -1072,14 +1072,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     try{await dadDeviceKey('put',key);saved=true;}
     catch{alert('Unlocked, but this browser could not remember this device.');}
    }
-   lock.hidden=!saved;
+   await JobSiteAuth.rememberSession(key);
+   lock.hidden=false;
    start(payload);
   }catch{err.textContent='Could not unlock. Check the password.';}
   finally{submit.disabled=false;}
  };
  submit.disabled=true;
  try{
-  const key=await dadDeviceKey('get');
+  const key=await JobSiteAuth.load();
   if(key){
    try{const p=await unlockWithDadKey(key);lock.hidden=false;start(p);return;}
    catch{await dadDeviceKey('delete');}
