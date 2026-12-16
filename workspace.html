@@ -189,7 +189,7 @@ function arrangeAmy(){
  const hint=el('p','Stronger matches sit closer to the center. Select a card to open it.','muted amy-map-hint');hint.id='amy-map-hint';
  map.prepend(mapHead,hint);map.append($('legend'));
  hero.classList.remove('panel');hero.classList.add('amy-flat-hero');
- const form=$('add-form'),report=$('announce');hero.replaceChildren(top,form,report,review,topFilters);
+ const form=$('add-form'),report=$('announce');hero.replaceChildren(top,form,report,review,topFilters,$('profiles'));
  const div=el('div',undefined,'amy-divider');div.tabIndex=0;div.setAttribute('role','separator');div.setAttribute('aria-label','Resize map and details');div.setAttribute('aria-orientation','vertical');
  div.setAttribute('aria-valuemin','36');div.setAttribute('aria-valuemax','72');grid.insertBefore(div,$('detail'));
  let width=62;
