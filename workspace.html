@@ -70,6 +70,7 @@ body.amy-layout[data-dad-scene="cyber"]::after{background:linear-gradient(#5ad8f
 .amy-card-actions{margin-top:.55rem}.amy-card-actions button{font-size:.83rem;min-height:36px}.amy-card-actions [aria-pressed=true]{border-color:var(--gold)}
 .amy-fit-snapshot{border-inline-start:4px solid var(--fit)}.amy-research-link{display:block;margin:.25rem 0}
 .amy-course-section{border-color:#ad8249}.amy-course-section>summary,.amy-course-section h3{color:#ffdb8d}
+.amy-course .amy-training-check{display:flex;align-items:center;gap:.55rem;justify-self:start;min-height:44px;cursor:pointer;margin:0}.amy-training-check input[type=checkbox]{width:1.15rem;height:1.15rem;flex:none;margin:0;accent-color:var(--gold,#ffd65e)}
 .amy-course{padding:.5rem 0;border-top:1px solid var(--line);display:grid;gap:.23rem}.amy-course:first-of-type{border-top:0}.amy-course button{justify-self:start;min-height:35px;font-size:.83rem}
 .amy-course p{margin:0}.amy-change-list{font-size:.9rem;color:#f8e2b1;background:#211c32;border-radius:.4rem}.amy-change-list:empty{display:none}
 .amy-followup{display:flex;align-items:center;gap:.55rem}.amy-followup input,.amy-dim-check input{min-height:0}
@@ -338,13 +339,27 @@ function courseDetails(j){
 }
 function savedTraining(){
  const box=el('section',undefined,'amy-card-block amy-course-section');box.append(el('h3','Saved certifications & training'));
- const rows=Object.keys(data.training||{}).filter(k=>courseLib[k]);
- if(!rows.length)box.append(el('p','Save training from a job card without changing the job’s review status.','muted'));
+ const rows=Object.keys(data.training||{}).filter(k=>Object.hasOwn(courseLib,k));
+ if(!rows.length){box.append(el('p','Save training from a job card without changing the job’s review status.','muted'));return box;}
+ const progress=el('p',undefined,'muted');progress.setAttribute('aria-live','polite');box.append(progress);
+ function updateProgress(){progress.textContent=rows.filter(k=>data.training[k]?.completedAt).length+' of '+rows.length+' completed · saved in this browser';}
  for(const k of rows){
-  const c=courseLib[k],row=el('div',undefined,'amy-course');
-  row.append(link(c.name,c.url),el('small',c.time),action('Remove saved training',()=>{delete data.training[k];persist();draw();}));box.append(row);
+  const c=courseLib[k],row=el('div',undefined,'amy-course'),label=el('label',undefined,'amy-training-check'),check=el('input'),date=el('small',undefined,'muted');
+  check.type='checkbox';check.setAttribute('aria-label','Mark '+c.name+' complete');label.append(check,el('span','Completed'));
+  function sync(){
+   const completed=data.training[k]?.completedAt;
+   check.checked=!!completed;
+   date.hidden=!completed;
+   date.textContent=completed?'Completed '+new Date(completed).toLocaleDateString():'';
+  }
+  check.addEventListener('change',()=>{
+   data.training[k]={...data.training[k],completedAt:check.checked?new Date().toISOString():null};
+   sync();updateProgress();persist();
+  });
+  sync();
+  row.append(link(c.name,c.url),el('small',c.time),label,date,action('Remove saved training',()=>{delete data.training[k];persist();draw();}));box.append(row);
  }
- return box;
+ updateProgress();return box;
 }
 function applyPrep(j){
  const wrap=section('Application prep'),bar=buttonRow(),body=el('div'),labels={email:'Interest email',resume:'Tailor résumé',company:'Research',interview:'Interview prep'};
