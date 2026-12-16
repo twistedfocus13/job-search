@@ -2598,7 +2598,7 @@ function drawIdeaWeb(ops) {
     <svg class="plate-map" viewBox="0 0 ${width} ${viewHeight}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Job search branches by fit">
       <defs><filter id="jsGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs>
       ${wall.join('')}<g data-idea-layer transform="${ideaTransform()}">${links.join('')}
-      <g class="idea-root"><circle class="hub-node" cx="${hubX}" cy="${hubY}" r="${phone?33:56}"/>
+      <g class="idea-root" data-dad-map-search role="button" tabindex="0" aria-label="Search now" aria-describedby="pages-search-status"><circle class="hub-node" cx="${hubX}" cy="${hubY}" r="${phone?33:56}"/>
         <text class="idea-label" x="${hubX}" y="${hubY-3}">JOB</text>
         <text class="idea-label" x="${hubX}" y="${hubY+17}">SEARCH</text></g>
       ${relationSVG}${branches.join('')}${leaves.join('')}${sparks.join('')}</g><g class="idea-magnifier" data-idea-magnifier aria-hidden="true"></g>
@@ -2741,7 +2741,7 @@ function drawClassicRings(ops) {
   web.innerHTML=(ops.length?'':`<div class="js-empty">${D.openings.length?'Nothing in this filter yet.':'No openings yet.'}</div>`)+
     `<p class="js-sub">Cards and their dots match by color. Hover or tab to enlarge; click or tap to open.</p>
     <div class="graph-stage ring-stage"><svg class="ring-map" viewBox="${left} ${top} ${right-left} ${bottom-top}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Classic rings grouped by job fit">
-      ${rings}${edges.join('')}<circle r="32" fill="#d9308c"/><text class="lbl" y="54">Job Search</text>${labels.join('')}</svg>
+      ${rings}${edges.join('')}<g data-dad-map-search role="button" tabindex="0" aria-label="Search now" aria-describedby="pages-search-status"><circle r="32" fill="#d9308c"/><text class="lbl" y="4" style="fill:white;pointer-events:none">Search</text></g>${labels.join('')}</svg>
     ${overflow.length ? '<div class="js-legend">More jobs</div><div class="extra-jobs">'+overflow.map(o=>`<button type="button" class="js-btn small" data-op="${esc(o.id)}" data-ring-job>${hasNewBadge(o)?'<span class="js-newtag">NEW</span> ':''}<span class="ring-source-chip" title="${esc(ringPostingSource(o).name)}">${esc(ringPostingSource(o).code)}</span> ${esc(o.title)} &middot; ${Object.hasOwn(FITS,o.fit)?FITS[o.fit]:FITS.unrated}</button>`).join('')+'</div>':''}</div>
     ${ringPostingSourceKey(ops)}`;
   bindClassicPreview(web);
@@ -3891,4 +3891,9 @@ body.dad-panel-dragging,body.dad-panel-dragging *{cursor:col-resize!important;us
   body.dad-share #card .job-posting-row{display:grid}
   body.dad-share #card .job-posting{justify-self:start;min-height:44px}
 }
-</style></body></html>
+</style><style>[data-dad-map-search]{cursor:pointer;pointer-events:all}[data-dad-map-search]:focus-visible>circle,[data-dad-map-search]:hover>circle{stroke:#ffdf66;stroke-width:3}[data-dad-map-search] text{pointer-events:none}</style><script>
+(()=>{const isHub=e=>e.target.closest?.('[data-dad-map-search]');
+ document.addEventListener('pointerdown',e=>{if(isHub(e))e.stopPropagation();},true);
+ document.addEventListener('click',e=>{if(isHub(e)){e.preventDefault();e.stopPropagation();document.getElementById('pages-search-now')?.click();}},true);
+ document.addEventListener('keydown',e=>{if(isHub(e)&&['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();document.getElementById('pages-search-now')?.click();}},true);
+})();</script></body></html>
