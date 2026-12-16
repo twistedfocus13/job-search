@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Job Search Workspaces</title>
+<style>
+:root{color-scheme:dark;--bg:#12192c;--panel:#211d40;--surface:#2c2850;--line:#4e4973;--text:#f5f2ff;--muted:#cbc5e4;--gold:#ffdc73;--best:#43d8a0;--good:#e0e674;--stretch:#ffb076;--unrated:#a8bcdc}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:radial-gradient(ellipse at top,#29324f,var(--bg) 58%);color:var(--text);font:16px/1.5 system-ui,sans-serif;min-height:100vh}header{background:#1d1939;border-bottom:1px solid var(--line)}header>div,main{max-width:1480px;margin:auto;padding:1rem clamp(.85rem,2.5vw,2.1rem)}header>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem}nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}nav a,button,.button{color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:.6rem;min-height:42px;padding:.52rem .75rem;font:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}nav a[aria-current],.primary{background:var(--gold);color:#221a2b;border-color:var(--gold);font-weight:800}button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}:focus-visible{outline:2px solid var(--gold);outline-offset:3px}input,select,textarea{min-height:42px;border:1px solid var(--line);border-radius:.5rem;background:var(--bg);color:var(--text);padding:.45rem .65rem;font:inherit;max-width:100%}textarea{width:100%;resize:vertical}label{display:grid;gap:.2rem;color:var(--muted)}a{color:var(--gold)}h1,h2,h3,p{margin:.1rem 0 .55rem}h1{font-size:clamp(1.65rem,4vw,2.35rem)}h2{font-size:1.12rem}.muted,small{color:var(--muted)}.status{min-height:1.5rem}.panel{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1rem}.hero{margin-bottom:1rem}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem;margin:.65rem 0}.main-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1rem;align-items:start;margin-top:1rem}.detail{max-height:75vh;overflow:auto}.detail[data-fit]{border-inline-start:5px solid var(--fit)}[data-fit=best]{--fit:var(--best)}[data-fit=good]{--fit:var(--good)}[data-fit=stretch]{--fit:var(--stretch)}[data-fit=unrated]{--fit:var(--unrated)}.legend{margin:.55rem 0;font-size:.86rem}.legend span{padding:.18rem .45rem;border-radius:1rem;border:1px solid var(--fit);color:var(--fit)}.canvas{position:relative;isolation:isolate;min-height:360px;height:clamp(360px,45vw,550px);border:1px solid var(--line);border-radius:.8rem;background:radial-gradient(ellipse,#2a345b 0%,#151629 72%);overflow:hidden}.canvas svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.canvas .core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:.8rem;font-weight:800}.node{position:absolute;max-width:clamp(76px,20%,160px);min-height:36px;transform:translate(-50%,-50%);padding:.25rem .38rem;color:var(--text);border-color:var(--fit);text-align:center;font-size:clamp(.67rem,1.45vw,.9rem);line-height:1.14;overflow-wrap:anywhere;background:#191731}.node:hover,.node:focus-visible{z-index:3;transform:translate(-50%,-50%) scale(1.12)}.node[aria-pressed=true]{border-color:var(--fit);color:var(--text);box-shadow:0 0 13px var(--fit);z-index:2}.web .node{box-shadow:.22em .28em 0 #100b21}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.55rem}.cards button{display:block;text-align:left;border-left:4px solid var(--fit);overflow-wrap:anywhere}.cards button span{display:block}.block{margin-top:.85rem}.gate{max-width:29rem;margin:2rem auto}.wide{display:block;width:100%}.title-meta{display:flex;gap:.5rem;flex-wrap:wrap;margin:.45rem 0}.source-links a{min-height:39px}.tag{font-size:.8rem;background:#131625;border-radius:1rem;padding:.2rem .56rem}.section-title{margin-top:.75rem}.footer-note{font-size:.84rem;margin-top:.85rem}.scroll-small{max-height:240px;overflow:auto}@media(max-width:750px){.main-grid{grid-template-columns:1fr}.detail{max-height:none;overflow:visible}.canvas{height:375px}.node{font-size:.68rem;max-width:22%}.gate{margin:1rem auto}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body>
+<header><div><strong>Job Search Workspaces</strong><nav aria-label="Workspaces"><a href="./">Dad</a><a href="workspace.html?view=personal" id="tab-amy">My Search</a><a href="workspace.html?view=general" id="tab-general">General</a></nav></div></header>
+<main>
+<section class="panel gate" id="lock" hidden><h1>Unlock My Search</h1><p class="muted">Unlock your workspace. Dad has a different password and cannot open this tab with his.</p><form id="unlock"><label>Workspace password<input id="password" type="password" autocomplete="current-password" required></label><button class="primary block">Unlock</button><label class="block"><span><input type="checkbox" id="remember" style="min-height:auto"> Keep unlocked in this tab</span></label></form><p id="gate-status" role="status" class="status"></p></section>
+<div id="workspace" hidden>
+<section class="panel hero">
+<div class="row"><h1 id="heading"></h1><button type="button" id="lock-btn" hidden>Lock My Search</button></div>
+<p class="muted" id="intro"></p>
+<div class="row" id="profiles" hidden><label>Local workspace<select id="profile-picker"></select></label><form id="profile-add" class="row"><label>New workspace name<input name="name" maxlength="40" required placeholder="e.g. Sam"></label><button type="submit">Create workspace</button></form></div>
+<form id="prefs"><div class="formgrid">
+<label>Search terms<input id="keywords" maxlength="150" placeholder="e.g. program manager"></label>
+<label>Location<input id="location" maxlength="100" placeholder="e.g. Richmond, VA"></label>
+<label>Work setup<select id="setup"><option value="">Any</option><option>Remote</option><option>Hybrid</option><option>On-site</option></select></label>
+</div><div class="row"><button class="primary" type="submit">Build search links</button><button type="button" id="add-toggle" aria-controls="add-form" aria-expanded="false">Add a job</button></div></form>
+<div class="row source-links block" id="links" aria-label="Job search links"></div><p class="footer-note muted">These links open job boards. Add postings you want to track here; this workspace is not part of Dad’s automatic search.</p>
+<form id="add-form" class="block" hidden><h2>Add a job from a posting</h2><div class="formgrid">
+<label>Job title<input name="title" maxlength="140" required></label><label>Company<input name="company" maxlength="100" required></label>
+<label>Posting link (HTTPS)<input name="url" type="url" placeholder="https://" required></label><label>Location / work setup<input name="place" maxlength="100"></label>
+<label>Pay (as listed)<input name="pay" maxlength="100"></label><label>Fit<select name="fit"><option value="unrated">Unrated</option><option value="best">Best fit</option><option value="good">Good fit</option><option value="stretch">Stretch</option></select></label>
+</div><button class="primary">Save job</button></form><p id="announce" class="status footer-note" role="status"></p></section>
+<div class="row" aria-label="Job views"><button type="button" data-view="rings" aria-pressed="true">Classic rings</button><button type="button" data-view="web" aria-pressed="false">Idea web</button><button type="button" data-view="list" aria-pressed="false">List</button><button type="button" data-view="planner" aria-pressed="false">Fiscal planner</button><button type="button" data-view="active" aria-pressed="false">Act on this</button><button type="button" data-view="archive" aria-pressed="false">Archive</button></div>
+<div class="main-grid"><section class="panel" aria-labelledby="map-label"><div class="row"><h2 id="map-label">Job map</h2><label>Show<select id="filter"><option value="">All active jobs</option><option value="unreviewed">Unreviewed</option><option value="interested">Interested</option><option value="act">Act on this</option></select></label></div>
+<div class="row legend" id="legend"><span data-fit="best">Best fit</span><span data-fit="good">Good fit</span><span data-fit="stretch">Stretch</span><span data-fit="unrated">Unrated</span></div><div id="results"></div></section>
+<section class="panel detail" id="detail" aria-label="Job detail"></section></div>
+<p class="footer-note muted" id="storage-note"></p></div></main>
+<script id="amy-seed" type="application/json">{"v":1,"salt":"I1KUu0mJ0mDFyF4BI0JGJg==","iv":"ZJ5N0GqpXEMrgf5S","iterations":600000,"data":"nALnr8frAa25wkCODHCy4TCNvooDy3Jbwn3tFwtKehcPtvW4jmV9Z9OYFspmOdGMJz8vrdfoHv1DQjqPo9ac3OfBKkVFkDcHr78TDHUIh9y2m2UOTXGu+qDUeuq5sjO1ogmJ+m2mEGFYbWNUiGxrjzUmljrCV3+WJW1P+2XWrdiC+rXQ6pb+D0Cbm+fqsI2C3m9+X8ZHeH92L7CFAo/AumyMudIYgtus4pgdd22cKxF5Eo2wr2jXlKKs5HBFp9PSfqTqmGYms0kjhG9zgMif70BHf0NTY4uqDEysQHiZ5FFe0TB3K5dOzGUCv0hmaIO6NLh/uMHm5AYo2IKgophdC7dH4HJzgm8l0waFSAaaVVIpr8QedWC4gbbxqRP58Kjko+NcnipDgUxjPwHOlpRmmNQ6Glz6d8faNFHnGHQwcIaO7GUEvUSKvXGOhwkQYN5xlSCG9Xzi/oasyhoVEkzECd9U2GcisMUiHvX95JbAxUx4/MWyti0CxXfUf/9dNzFgLWmGI4vb3RlIZUAtoJxJk/T+rXxTnLagpEptoHp8A30D79lW/evSITdns40BElG65e+FhLQc5GGWXzXbSFeZoqjjWLgFPrDuDVW4UdwqxouZPXTvD9iG5O0PYxxAk9w9f21p98/CsyeFfwjuRqtcStPg5nWj3Qa47xaJrUmpgSCY5wkP4S/jzN1H+Ek6mT1bLNGb3gBqlRhb3YOuuQbSSg=="}</script>
+<script>(()=>{
+'use strict';
+const $=id=>document.getElementById(id), amy=new URLSearchParams(location.search).get('view')==='personal';
+const root='job-workspaces-v1:', safeStore=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch{return false;}};
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}};
+const fits={best:'Best fit',good:'Good fit',stretch:'Stretch',unrated:'Unrated'};
+const states={unreviewed:'Unreviewed',interested:'Interested',act:'Act on this',archive:'Archived'};
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const enc=new TextEncoder(), dec=new TextDecoder(), iso=()=>new Date().toISOString().slice(0,10);
+const seed=JSON.parse($('amy-seed').textContent);
+const baseline=()=>({prefs:{keywords:'',location:'',setup:''},jobs:[],sources:[]});
+const urlOf=str=>{try{const u=new URL(str);return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch{return '';}};
+const el=(tag,value,cls)=>{const x=document.createElement(tag);if(value!==undefined)x.textContent=value;if(cls)x.className=cls;return x;};
+function action(txt,fn,cls=''){const b=el('button',txt,cls);b.type='button';b.onclick=fn;return b;}
+function link(txt,u,cls=''){const a=el('a',txt,cls);a.href=u;a.target='_blank';a.rel='noopener noreferrer';return a;}
+let view='rings',selected='',data=null,key=null,profile='',queue=Promise.resolve();
+let profiles=read(root+'general:profiles',[{id:'default',name:'General'}]);
+if(!Array.isArray(profiles)||!profiles.length)profiles=[{id:'default',name:'General'}];
+const report=t=>{$('announce').textContent=t;};
+const newId=()=>crypto.randomUUID();
+const amyKey=root+'amy:encrypted';
+const sessionKey=root+'amy:session';
+const storageKey=()=>amy?amyKey:root+'general:'+profile;
+function readSession(){try{return sessionStorage.getItem(sessionKey);}catch{return null;}}
+function clearSession(){try{sessionStorage.removeItem(sessionKey);}catch{}}
+async function openBox(box,k){return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(box.iv)},k,bytes(box.data))));}
+async function sealBox(model,k){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,enc.encode(model));
+ return {iv:b64(iv),data:b64(data)};
+}
+function persist(){
+ const snapshot=JSON.stringify(data), k=key, storeKey=storageKey();
+ queue=queue.catch(()=>{}).then(async()=>{
+  let serialized=snapshot;
+  if(amy){
+   if(!k)throw Error('Locked');
+   serialized=JSON.stringify(await sealBox(snapshot,k));
+  }
+  if(!safeStore(storeKey,serialized))throw Error('Storage unavailable');
+ }).catch(()=>{report('Could not save in this browser. Changes are only available for this visit.');});
+}
+async function derive(pw){
+ const material=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes(seed.salt),iterations:seed.iterations,hash:'SHA-256'},material,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+}
+async function openAmy(k){
+ const initial=await openBox(seed,k);
+ const saved=read(amyKey,null);
+ let state=initial;
+ if(saved){
+  try{state=await openBox(saved,k);}catch{throw Error('Saved workspace could not be read');}
+ }
+ key=k;data=state;
+ start();
+}
+function readGeneral(id){
+ if(!profiles.some(p=>p.id===id))id=profiles[0].id;
+ profile=id;safeStore(root+'general:active',JSON.stringify(id));
+ data=read(storageKey(),baseline());start();
+}
+function currentPrefs(){return {keywords:$('keywords').value.trim(),location:$('location').value.trim(),setup:$('setup').value};}
+function buildLinks(){
+ const p=data.prefs,b=$('links'),q=p.keywords||'jobs',where=p.location;
+ b.replaceChildren();
+ const targets=[
+  ['LinkedIn','https://www.linkedin.com/jobs/search/?'+new URLSearchParams({keywords:q,location:where,...(p.setup?{'f_WT':{'Remote':'2','Hybrid':'3','On-site':'1'}[p.setup]}:{})})],
+  ['Indeed','https://www.indeed.com/jobs?'+new URLSearchParams({q:q+(p.setup?' '+p.setup:''),l:where})],
+  ['Find employer postings','https://www.google.com/search?'+new URLSearchParams({q:[q,where,p.setup,'careers jobs'].filter(Boolean).join(' ')})]];
+ for(const item of [...(data.sources||[]),...targets]){
+  const u=urlOf(item[1]);if(u)b.append(link(item[0],u,'button'));
+ }
+}
+function start(){
+ $('lock').hidden=true;$('workspace').hidden=false;$('lock-btn').hidden=!amy;
+ $('profile-picker').replaceChildren(...profiles.map(x=>new Option(x.name,x.id)));
+ $('profile-picker').value=profile;$('profiles').hidden=amy;
+ $('heading').textContent=amy?(data.name||'My Search'):(profiles.find(x=>x.id===profile)?.name||'General')+' Job Search';
+ $('intro').textContent=data.focus||(amy?'Your private career search.':'A blank tracker you can set up for any kind of job.');
+ $('storage-note').textContent=amy?'Your saved jobs and notes are encrypted in this browser. They do not sync to Dad’s tab or other devices.':'Jobs and preferences stay in this browser. Anyone using the same browser profile can open these local workspaces.';
+ $('keywords').value=data.prefs.keywords;$('location').value=data.prefs.location;$('setup').value=data.prefs.setup;
+ selected='';view='rings';$('filter').value='';$('add-form').reset();$('add-form').hidden=true;
+ $('add-toggle').setAttribute('aria-expanded','false');report('');buildLinks();draw();
+}
+function choose(j,fromList=false){selected=j.id;draw();if(fromList&&matchMedia('(max-width: 750px)').matches)$('detail').scrollIntoView({block:'start',behavior:'instant'});}
+function card(j,focusMobile=false){
+ const b=action(j.title,()=>choose(j,focusMobile));
+ b.append(el('span',j.company,'muted'));b.dataset.fit=j.fit;
+ b.setAttribute('aria-pressed',String(j.id===selected));return b;
+}
+function svg(tag,attrs){
+ const x=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const [k,v] of Object.entries(attrs))x.setAttribute(k,String(v));return x;
+}
+const fitOrder=['best','good','stretch','unrated'];
+function drawMap(rows,web){
+ const layer=el('div',undefined,'canvas'+(web?' web':''));
+ const marks=svg('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'});layer.append(marks);
+ const show=rows.slice(0,16),ranges=[15,24,33,42];
+ if(!web){
+  fitOrder.forEach((f,i)=>marks.append(svg('ellipse',{cx:50,cy:50,rx:ranges[i],ry:ranges[i],fill:'none',stroke:'var(--'+f+')','stroke-width':'.22','stroke-dasharray':'1 1',opacity:'.65'})));
+ }
+ show.forEach((j,i)=>{
+  const ring=Math.max(0,fitOrder.indexOf(j.fit)), count=show.filter(o=>o.fit===j.fit).length;
+  const idx=show.slice(0,i).filter(o=>o.fit===j.fit).length,angle=-Math.PI/2+ring*.36+idx*2*Math.PI/count;
+  const x=web? (i%2===0?28:72) : Math.max(12,Math.min(88,50+ranges[ring]*Math.cos(angle)));
+  const y=web? 10+Math.floor(i/2)*80/Math.max(1,Math.ceil(show.length/2)-1) : Math.max(9,Math.min(91,50+ranges[ring]*Math.sin(angle)));
+  marks.append(svg('path',{d:'M 50 50 Q '+(x/2+25)+' '+y+' '+x+' '+y,fill:'none',stroke:'var(--'+j.fit+')','stroke-width':'.23',opacity:'.65'}));
+  const b=action(j.title,()=>choose(j,true),'node');b.dataset.fit=j.fit;b.style.left=x+'%';b.style.top=y+'%';
+  b.title=j.title+' | '+j.company+' | '+fits[j.fit];b.setAttribute('aria-pressed',String(j.id===selected));layer.append(b);
+ });
+ layer.append(el('span','Search','core'));
+ $('results').append(layer);
+ if(rows.length>show.length)$('results').append(el('p','The map shows '+show.length+' cards. Every result is listed below.','muted block'));
+}
+function draw(){
+ const rows=data.jobs.filter(j=>view==='archive'?j.status==='archive':j.status!=='archive'&&(view==='active'?j.status==='act':view==='planner'?true:!$('filter').value||j.status===$('filter').value));
+ const map=view==='rings'||view==='web';
+ $('map-label').textContent={rings:'Classic rings',web:'Idea web',list:'Job cards',planner:'Fiscal planner',active:'Act on this',archive:'Archive'}[view];
+ $('legend').hidden=!map;$('filter').parentElement.hidden=view==='archive'||view==='active'||view==='planner';
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+ $('results').replaceChildren();
+ if(view==='planner'){
+  const date=new Date(), year=date.getFullYear(), fq=Math.floor(date.getMonth()/3)+1;
+  $('results').append(el('p','Current: FY '+year+' Q'+fq+' (Jan–Dec fiscal year). Set a target date on a card to add it to a quarter.','muted'));
+  for(let i=0;i<5;i++){
+   const yy=i===4?year+1:year, qq=i===4?1:i+1;
+   const chunk=rows.filter(j=>j.target&&Number(j.target.slice(0,4))===yy&&Math.ceil(Number(j.target.slice(5,7))/3)===qq);
+   const wrap=el('div',undefined,'panel block');wrap.append(el('h3','FY '+yy+' Q'+qq));
+   const grid=el('div',undefined,'cards');chunk.sort((a,b)=>a.target.localeCompare(b.target)).forEach(j=>grid.append(card(j,true)));
+   wrap.append(chunk.length?grid:el('p','No jobs planned for this quarter.','muted'));$('results').append(wrap);
+  }
+ }else if(!rows.length){
+  $('results').append(el('p',view==='archive'?'No archived jobs.':view==='active'?'Mark a job Act on this to put it here.':data.jobs.length?'No jobs match this filter.':'No jobs yet. Open a search link or add a posting to get started.','muted'));
+ }else{
+  if(map)drawMap(rows,view==='web');
+  const grid=el('div',undefined,'cards block'+(map?' scroll-small':''));
+  rows.forEach(j=>grid.append(card(j,true)));$('results').append(grid);
+ }
+ const j=data.jobs.find(x=>x.id===selected);
+ if(!j){const d=$('detail');d.removeAttribute('data-fit');d.replaceChildren(el('h2','Job details'),el('p','Select a job to review it.','muted'));return;}
+ detail(j);
+}
+function field(name,options,current){
+ const l=el('label',name), select=el('select');
+ for(const [value,label] of Object.entries(options))select.add(new Option(label,value));
+ select.value=current;l.append(select);return [l,select];
+}
+function detail(j){
+ const n=$('detail');n.dataset.fit=j.fit;n.replaceChildren(el('h2',j.title),el('p',j.company,'muted'));
+ if(j.place||j.pay){const m=el('div',undefined,'title-meta');if(j.place)m.append(el('span',j.place,'tag'));if(j.pay)m.append(el('span',j.pay,'tag'));n.append(m);}
+ if(urlOf(j.url))n.append(link('Open the posting',urlOf(j.url),'button primary'));
+ const r=el('div',undefined,'formgrid'),[fit,fitSel]=field('Fit',fits,j.fit),[stat,stateSel]=field('Review',states,j.status);
+ const date=el('label','Target date'), input=el('input');input.type='date';input.value=j.target||'';date.append(input);
+ r.append(fit,stat,date);n.append(r);
+ if(j.context)n.append(el('p',j.context,'muted'));
+ const label=el('label','Notes / next step'), notes=el('textarea');notes.maxLength=3000;notes.rows=3;notes.value=j.notes||'';label.append(notes);n.append(label);
+ n.append(action('Save review',()=>{
+  j.fit=fitSel.value;j.status=stateSel.value;j.target=input.value;j.notes=notes.value;persist();
+  draw();report('Review saved in this workspace.');
+ },'primary block'));
+}
+$('prefs').onsubmit=e=>{e.preventDefault();data.prefs=currentPrefs();persist();buildLinks();report('Search links updated.');};
+$('add-toggle').onclick=()=>{const f=$('add-form');f.hidden=!f.hidden;$('add-toggle').setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)f.elements.title.focus();};
+$('add-form').onsubmit=e=>{
+ e.preventDefault();const f=e.currentTarget,x=Object.fromEntries(new FormData(f)),url=urlOf(x.url);
+ if(!url){report('Enter a valid HTTPS posting link.');return;}
+ const normalize=s=>s.trim().toLocaleLowerCase();
+ if(!x.title.trim()||!x.company.trim()){report('Enter a job title and company.');return;}
+ if(data.jobs.some(j=>j.url.split('?')[0]===url.split('?')[0]||normalize(j.title)===normalize(x.title)&&normalize(j.company)===normalize(x.company))){report('That job is already in this workspace.');return;}
+ const j={...x,title:x.title.trim(),company:x.company.trim(),url,id:newId(),status:'unreviewed',added:iso(),notes:'',target:''};
+ data.jobs.unshift(j);persist();f.reset();f.hidden=true;$('add-toggle').setAttribute('aria-expanded','false');
+ view='rings';$('filter').value='';choose(j);report('Job added to this workspace.');
+};
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;draw();});
+$('filter').onchange=draw;
+$('profile-picker').onchange=e=>readGeneral(e.target.value);
+$('profile-add').onsubmit=e=>{
+ e.preventDefault();if(amy)return;
+ const f=e.currentTarget,name=f.elements.name.value.trim();
+ if(!name||profiles.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase())){report('Choose a different workspace name.');return;}
+ const p={id:newId(),name};profiles=[...profiles,p];safeStore(root+'general:profiles',JSON.stringify(profiles));f.reset();readGeneral(p.id);
+};
+$('lock-btn').onclick=async()=>{await queue;clearSession();history.replaceState(null,'',location.pathname+'?view=personal');location.reload();};
+$('unlock').onsubmit=async e=>{
+ e.preventDefault();const btn=e.currentTarget.querySelector('button');btn.disabled=true;$('gate-status').textContent='Unlocking…';
+ try{
+  const k=await derive($('password').value.trim());await openAmy(k);
+  if($('remember').checked){try{sessionStorage.setItem(sessionKey,b64(await crypto.subtle.exportKey('raw',k)));}catch{}}
+  $('password').value='';
+ }catch{$('gate-status').textContent='Could not unlock. Check your password.';}
+ finally{btn.disabled=false;}
+};
+$('tab-'+(amy?'amy':'general')).setAttribute('aria-current','page');
+if(amy){
+ $('lock').hidden=false;
+ const remembered=readSession();
+ if(remembered)crypto.subtle.importKey('raw',bytes(remembered),'AES-GCM',true,['encrypt','decrypt']).then(openAmy).catch(clearSession);
+}else{readGeneral(read(root+'general:active',profiles[0].id));}
+})();</script></body></html>
