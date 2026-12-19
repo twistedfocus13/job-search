@@ -304,8 +304,9 @@ async function openAmy(master){
    state={...initial,prefs:previousDefaults?initial.prefs:local.prefs,quickChecked:local.quickChecked,training:local.training||{},dimOlder:local.dimOlder,resumeOriginal:local.resumeOriginal,jobs:[...newJobs,...prior.values()]};
   }catch{throw Error('Saved workspace could not be read');}
  }
+ if(amy&&state.careerFocusVersion!==1){state.focus='Technical Learning Experience Developer';state.prefs={...state.prefs,keywords:'Technical Learning Experience Developer, Technical Curriculum Developer, Learning Experience Designer, Technical Instructional Designer, Digital Learning Developer, E-Learning Developer, Learning Technology Specialist, AI Learning Content Developer, Learning Systems Developer'};state.careerFocusVersion=1;}
  key=k;data=state;
- start();if(imported)persist();
+ start();if(imported||amy)persist();
 }
 const dayMs=86400000;
 const reviewFields=['dayChecked','status','fit','target','notes','checkedAt','reviewAt','restoreAt','followups','prep'];
@@ -593,12 +594,13 @@ function toQuickJob(j,board,name){
  if(!title||!url||new URL(url).hostname!=='jobs.ashbyhq.com'||!j.id||j.isListed===false||String(j.employmentType).toLowerCase()!=='fulltime'||j.isRemote!==true||!/\b(?:US|USA|U\.S\.|United States)\b/i.test(loc)||!pay)return null;
  if(/\b(contract(?:or)?|seasonal|part.time|fixed.term|temporary|freelance|tutor|teacher|coach|account executive|customer|support|implementation|sales|director|manager|principal engineer)\b/i.test(title))return null;
  if(/\b(not (?:available|eligible) in Virginia|Virginia (?:not eligible|excluded)|not (?:hiring|open) in Virginia|visa only|manage a team of|direct reports|lead a team of|teach live|deliver live instruction|customer-facing role|work directly with students)\b/i.test(desc))return null;
- const assessment=/\b(assessment|item writer|assessment editor|curriculum|learning design|instructional design|content QA|content quality)\b/i.test(title);
+ const technicalLearning=/\b(technical curriculum|technical instructional|technical learning|learning experience|digital learning|e[- ]?learning|learning technology|learning systems|learning content|training content|instructional developer)\b/i.test(title);
+ const assessment=technicalLearning||/\b(assessment|item writer|assessment editor|curriculum|learning design|instructional design|content QA|content quality)\b/i.test(title);
  const operations=/\b(data analyst|reporting analyst|operations analyst|process analyst|business analyst|workflow|automation analyst|AI evaluation|model evaluation|quality analyst)\b/i.test(title);
  if(!assessment&&!operations)return null;
  if(assessment&&/\b(secondary only|grades (?:6[–-]12|9[–-]12)|high.school only)\b/i.test(title))return null;
- const best=assessment&&/\b(elementary|K[–-]5|primary)\b/i.test(title+' '+desc.slice(0,1000));
- return {id:'quick-'+board+'-'+String(j.id),title,company:name,url,mode:'remote',place:loc,pay,fit:best?'best':'good',status:'unreviewed',added:iso(),notes:'',target:'',verifiedAt:new Date().toISOString(),posted:j.publishedAt?String(j.publishedAt).slice(0,10):'',context:best?'Employer board lists elementary learning or assessment work.':'Employer board lists a potentially relevant individual-contributor role.',watch:'Quick match. Confirm Virginia eligibility, duties, health-plan/HSA option, and start timing with the employer.'};
+ const best=technicalLearning||(/\b(curriculum|instructional design)\b/i.test(title)&&/\b(software|digital|technology|AI|technical)\b/i.test(desc.slice(0,3000)));
+ return {id:'quick-'+board+'-'+String(j.id),title,company:name,url,mode:'remote',place:loc,pay,fit:best?'best':'good',status:'unreviewed',added:iso(),notes:'',target:'',verifiedAt:new Date().toISOString(),posted:j.publishedAt?String(j.publishedAt).slice(0,10):'',context:best?'Employer board lists work aligned with technical learning experience development.':'Employer board lists a potentially relevant individual-contributor role.',watch:'Quick match. Confirm Virginia eligibility, duties, health-plan/HSA option, and start timing with the employer.'};
 }
 const canon=q=>{try{const u=new URL(q);return u.hostname.toLowerCase()+u.pathname.toLowerCase().replace(/\/$/,'');}catch{return '';}};
 function paintQuick(){
