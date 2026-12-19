@@ -305,6 +305,10 @@ async function openAmy(master){
   }catch{throw Error('Saved workspace could not be read');}
  }
  if(amy&&state.careerFocusVersion!==1){state.focus='Technical Learning Experience Developer';state.prefs={...state.prefs,keywords:'Technical Learning Experience Developer, Technical Curriculum Developer, Learning Experience Designer, Technical Instructional Designer, Digital Learning Developer, E-Learning Developer, Learning Technology Specialist, AI Learning Content Developer, Learning Systems Developer'};state.careerFocusVersion=1;}
+ // Public job postings recommended in ChatGPT; no private account data.
+ const chatRecommendations=[{"id":"chat-linkedin-4502942564","title":"Curriculum Developer (Remote, USA)","company":"Remote Hunter","url":"https://www.linkedin.com/jobs/view/4502942564/","mode":"remote","place":"United States","pay":"$85,000–$95,000 annually","fit":"best","status":"unreviewed","added":"2026-12-19","notes":"","target":"","verifiedAt":"","posted":"","context":"Technical learning and curriculum development opportunity; salary and remote arrangement reported in LinkedIn alert.","watch":"Alert dated December 19, 2026. Confirm vacancy, actual employer, permanent employment, duties, benefits and start timing."}];
+ const seenChat=new Set(state.jobs.map(j=>canon(j.url)));
+ for(const j of chatRecommendations){if(!seenChat.has(canon(j.url))&&!state.jobs.some(old=>old.id===j.id)){state.jobs.unshift({...j});seenChat.add(canon(j.url));}}
  key=k;data=state;
  start();if(imported||amy)persist();
 }
