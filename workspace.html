@@ -92,7 +92,7 @@ body:not(.amy-layout) #detail{overflow-wrap:anywhere}
 .shift-widget>summary strong{color:#ffe69b;font-size:1.1rem}.shift-widget>summary span{font-size:.83rem;color:var(--muted)}
 .shift-inner{margin-top:.6rem}.shift-inner p{margin:.45rem 0}.shift-form{display:flex;align-items:end;gap:.55rem;flex-wrap:wrap}.shift-form label{flex:1 1 220px;min-width:0}
 .shift-skills{display:flex;flex-wrap:wrap;gap:.35rem;margin:.65rem 0}.shift-skill{display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .48rem;background:#262143;border:1px solid var(--line);border-radius:.5rem;font-size:.82rem;color:var(--text);cursor:pointer}.shift-skill:has(input:checked){border-color:#75d5c8;background:#21413f}.shift-skill input{width:1rem;height:1rem;min-height:0;margin:0;accent-color:#6ad6ca}
-.shift-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.6rem}.shift-path{display:flex;flex-direction:column;gap:.23rem;background:#211d40;border:1px solid #59568a;border-radius:.75rem;padding:.7rem}.shift-title{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center}.shift-title strong{color:#e7e8ff;line-height:1.2}.shift-badge{font-size:.7rem;border-radius:99px;padding:.13rem .4rem;color:#ddf9f4;background:#295b53}.shift-path p{font-size:.86rem;margin:.2rem 0}.shift-path small{font-size:.76rem}.shift-search{margin-top:auto;background:#3e406b;border-color:#777cb1;font-size:.82rem;min-height:40px}.shift-search:hover{background:#4a5481}
+.shift-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.6rem}.shift-path{display:flex;flex-direction:column;gap:.23rem;background:#211d40;border:1px solid #59568a;border-radius:.75rem;padding:.7rem}.shift-title{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center}.shift-title strong{color:#e7e8ff;line-height:1.2}.shift-badge{font-size:.7rem;border-radius:99px;padding:.13rem .4rem;color:#ddf9f4;background:#295b53}.shift-path p{font-size:.86rem;margin:.2rem 0}.shift-path small{font-size:.76rem}.shift-search{margin-top:auto;background:#3e406b;border-color:#777cb1;font-size:.82rem;min-height:40px}.shift-search:hover{background:#4a5481}.shift-result{font-size:.78rem;padding:.45rem .55rem;border:1px solid var(--line);background:#171b31;border-radius:.5rem;color:var(--muted);min-height:2.5rem}.shift-result[data-state=success]{color:#a6f2cf;border-color:#397b68}.shift-result[data-state=empty]{color:#ffdb9c;border-color:#846d49}.shift-result[data-state=searching]{color:#c7e0ff;border-color:#587eb6}.shift-view{min-height:38px;color:#d1f7eb;border-color:#568b7b;background:#254b49}.shift-filter-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem;background:#27264c;border-radius:.6rem;padding:.5rem;margin-bottom:.5rem;font-size:.86rem}
 </style></head><body>
 <header><div><strong>Job Search Workspaces</strong><nav aria-label="Workspaces"><a href="workspace.html?view=general" id="tab-general">General</a><a href="./">Dad</a><a href="workspace.html?view=personal" id="tab-amy">Amy</a></nav></div></header>
 <main>
@@ -603,10 +603,25 @@ function shiftDefaults(role){
 function shiftRank(skills){
  return shiftPaths.map((p,i)=>({...p,score:p.skills.filter(s=>skills.includes(s)).length,i})).filter(p=>p.score>=Math.min(2,skills.length)).filter(p=>p.score>0).sort((a,b)=>b.score-a.score||a.i-b.i);
 }
+let generalPathView=null;
+let shiftPending=null;
+function shiftActiveIds(ids){return (ids||[]).filter(id=>data.jobs.some(j=>j.id===id&&!archived(j)));}
+function shiftResultText(r,active){
+ if(!r)return 'Not searched yet.';
+ if(r.state==='searching')return 'Searching employer feeds…';
+ const n=r.checked||0,t=r.total||0,scope=[r.location,r.setup||'Any work setup'].filter(Boolean).join(' · ');
+ const label=active.length?active.length+' matching saved '+(active.length===1?'card':'cards')+' · '+(r.added||0)+' newly added':r.state==='error'?'Search could not finish.':'No matching active cards from these sources.';
+ return label+' · '+(t?n+'/'+t+' feeds checked':'Feeds unavailable')+(scope?' · '+scope:'')+(r.checkedAt?' · '+new Date(r.checkedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'');
+}
+function showShiftCards(path,ids){
+ const active=shiftActiveIds(ids);if(!active.length)return;
+ generalPathView={name:path,ids:active};view='rings';mapView='rings';$('filter').value='';selected=active[0];draw();
+ $('map-label').scrollIntoView({block:'start',behavior:'smooth'});
+}
 function paintCareerShift(reset=false){
  const widget=$('career-shift');widget.hidden=amy;if(amy||!data)return;
  const role=$('shift-role'),chips=$('shift-skills'),out=$('shift-results');
- if(reset){widget.open=false;const saved=data.careerShift;role.value=saved?.role||data.prefs.keywords||'';data.careerShift=saved?.role? saved : {role:role.value,skills:shiftDefaults(role.value)};}
+ if(reset){generalPathView=null;widget.open=false;const saved=data.careerShift;role.value=saved?.role||data.prefs.keywords||'';data.careerShift=saved?.role? saved : {role:role.value,skills:shiftDefaults(role.value)};}
  const model=data.careerShift;
  const drawSkills=()=>{
   chips.replaceChildren(...shiftSkills.map(([id,label])=>{
@@ -622,11 +637,21 @@ function paintCareerShift(reset=false){
    const c=el('article',undefined,'shift-path'),row=el('div',undefined,'shift-title');
    row.append(el('strong',p.name),el('span',p.tier,'shift-badge'));c.append(row,el('p',p.why),el('p','Next step: '+p.gap,'muted'));
    const matched=p.skills.filter(s=>model.skills.includes(s)).map(s=>shiftSkills.find(x=>x[0]===s)[1]);c.append(el('small','Transferable skills: '+matched.join(' · '),'muted'));
-   c.append(action('Find jobs in this path',()=>{
+   const r=shiftPending?.data===data&&shiftPending.name===p.name?{state:'searching'}:data.shiftResults?.[p.name];
+   const ids=shiftActiveIds(r?.ids),status=el('div',shiftResultText(r,ids),'shift-result');status.dataset.state=r?.state==='searching'?'searching':ids.length?'success':r?'empty':'';status.setAttribute('role','status');c.append(status);
+   const search=action(r?.state==='searching'?'Searching…':'Find jobs in this path',async()=>{
     if(amy||generalBusy)return;
-    $('keywords').value=p.terms; $('prefs').requestSubmit();
-    $('announce').scrollIntoView({block:'nearest'});
-   },'shift-search'));out.append(c);
+    const snapshot=data,which=profile;generalPathView=null;$('keywords').value=p.terms;snapshot.prefs=currentPrefs();persist();buildLinks();
+    shiftPending={data:snapshot,name:p.name};paintCareerShift();
+    try{
+     const result=await runGeneralSearch();
+     if(data!==snapshot||profile!==which||!result)return;
+     snapshot.shiftResults={...(snapshot.shiftResults||{}),[p.name]:result};persist();
+    }finally{shiftPending=null;if(!amy&&data)paintCareerShift();}
+   },'shift-search');search.disabled=generalBusy||!!shiftPending;c.append(search);
+   if(ids.length)c.append(action('View '+ids.length+' matching '+(ids.length===1?'job':'jobs')+' ↓',()=>showShiftCards(p.name,ids),'shift-view'));
+   if(r&&r.state!=='searching'&&!ids.length)c.append(link('Search more employers ↗','https://www.google.com/search?'+new URLSearchParams({q:[p.terms,r.location,r.setup,'careers jobs'].filter(Boolean).join(' ')}),'button shift-view'));
+   out.append(c);
   }
  };
  $('shift-suggest').onclick=()=>{model.role=role.value.trim();model.skills=shiftDefaults(model.role);persist();drawSkills();render();};
@@ -819,10 +844,12 @@ async function runGeneralSearch(){
  const snapshot=data,which=profile,p={...data.prefs},btn=$('prefs').querySelector('button[type=submit]');
  if(!p.keywords){report('Enter a job title or keywords to search.');return;}
  generalBusy=true;btn.disabled=true;btn.textContent='Searching…';report('Finding jobs from public employer sources…');
- let added=0,matched=0;
+ let added=0,matched=0,checked=0,total=0;
+ const seenMatches=new Set();
+ const result=state=>({state,added,checked,total,location:p.location,setup:p.setup,checkedAt:new Date().toISOString(),ids:data.jobs.filter(j=>!archived(j)&&(seenMatches.has(generalCanonical(j.url))||generalMatch(j,p)>0)).map(j=>j.id)});
  function insert(rows){
   if(snapshot!==data||profile!==which)return;
-  matched+=rows.filter(j=>generalMatch(j,p)>0).length;
+  const matches=rows.filter(j=>generalMatch(j,p)>0);matched+=matches.length;for(const j of matches)seenMatches.add(generalCanonical(j.url));
   const found=generalAccept(rows,p,data.jobs);
   if(found.length){data.jobs.unshift(...found);added+=found.length;generalHydrateAll();persist();view='rings';mapView='rings';$('filter').value='';if(!selected||!data.jobs.some(j=>j.id===selected))selected=found[0].id;draw();}
  }
@@ -831,12 +858,12 @@ async function runGeneralSearch(){
   insert(generalCatalog.filter(j=>Date.now()-Date.parse(j.checkedAt)<7*86400000));
   const local=p.location&&!/\b(?:remote|united states|usa)\b/i.test(p.location)&&p.setup!=='Remote';
   const requests=[...generalSR.map(([s,n])=>generalSmart(s,n,p)),...(local?generalGH.slice(0,3):generalGH).map(([s,n])=>generalGreenhouse(s,n))];
-  const passes=await Promise.allSettled(requests),ok=passes.filter(x=>x.status==='fulfilled');
+  total=requests.length;const passes=await Promise.allSettled(requests),ok=passes.filter(x=>x.status==='fulfilled');checked=ok.length;
   if(snapshot!==data||profile!==which)return;
   for(const x of ok)insert(x.value);
   data.generalChecked=new Date().toISOString();persist();draw();
-  report((added?'Added '+added+' new '+(added===1?'job':'jobs')+' to your rings.':matched?'Matching jobs are already saved in your workspace.':'No new matches from these sources. Try a broader job title or use the job-board links below.')+' Checked '+ok.length+' of '+requests.length+' live employer feeds, plus recently checked listings. This is not a full internet search.');
- }catch(e){if(snapshot===data)report(added?'Added '+added+' jobs; some sources could not respond.':'Search could not finish. Try again or use the job-board links.');}
+  report((added?'Added '+added+' new '+(added===1?'job':'jobs')+' to your rings.':matched?'Matching jobs are already saved in your workspace.':'No new matches from these sources. Try a broader job title or use the job-board links below.')+' Checked '+ok.length+' of '+requests.length+' live employer feeds, plus recently checked listings. This is not a full internet search.');return result(checked||added?'done':'error');
+ }catch(e){if(snapshot===data){report(added?'Added '+added+' jobs; some sources could not respond.':'Search could not finish. Try again or use the job-board links.');return result('error');}}
  finally{generalBusy=false;btn.disabled=false;btn.textContent=amy?'Build search links':'Find jobs';}
 }
 
@@ -1041,6 +1068,8 @@ function draw(){
   rows=rows.filter(j=>(!src||src===sourceFor(j))&&(!pick||(pick==='remote'?mode(j)==='remote':['hybrid','onsite'].includes(mode(j)))));
   rows.sort((a,b)=>Number(mode(b)==='remote')-Number(mode(a)==='remote'));
  }
+ const pathFiltered=!amy&&generalPathView&&['rings','web','list'].includes(view);
+ if(pathFiltered)rows=rows.filter(j=>generalPathView.ids.includes(j.id));
  if(amy)amyShown=rows.map(j=>j.id);else generalShown=rows.map(j=>j.id);
  const map=view==='rings'||view==='web';
  $('map-label').textContent={rings:amy?'Job map overview':'Classic rings',web:amy?'Job map overview':'Idea web',list:'Job cards',planner:amy?'School-year planner':'Fiscal planner',active:'Act on this',archive:'Archive'}[view];
@@ -1049,6 +1078,7 @@ function draw(){
  $('legend').hidden=!map;$('filter').parentElement.hidden=view==='archive'||view==='active'||view==='planner';
  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
  $('results').replaceChildren();
+ if(pathFiltered){const banner=el('div',undefined,'shift-filter-banner');banner.append(el('strong',generalPathView.name+' · '+rows.length+' matching with current filters'),action('Show all jobs',()=>{generalPathView=null;$('filter').value='';draw();}));$('results').append(banner);if(!rows.some(j=>j.id===selected))selected=rows[0]?.id||'';}
  if(amy&&view==='active')$('results').append(savedTraining());
  if(view==='planner'&&amy){
   drawSchoolPlanner(rows);
@@ -1113,7 +1143,7 @@ function detail(j){
   draw();report('Review saved in this workspace.');
  },'primary block'));
 }
-$('prefs').onsubmit=e=>{e.preventDefault();data.prefs=currentPrefs();persist();buildLinks();if(amy)report('Search links updated.');else runGeneralSearch();};
+$('prefs').onsubmit=e=>{e.preventDefault();data.prefs=currentPrefs();persist();buildLinks();if(amy)report('Search links updated.');else{generalPathView=null;runGeneralSearch();}};
 $('add-toggle').onclick=()=>{const f=$('add-form');f.hidden=!f.hidden;$('add-toggle').setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)f.elements.title.focus();};
 $('add-form').onsubmit=e=>{
  e.preventDefault();const f=e.currentTarget,x=Object.fromEntries(new FormData(f)),url=urlOf(x.url);
