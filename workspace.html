@@ -77,6 +77,16 @@ body.amy-layout[data-dad-scene="cyber"]::after{background:linear-gradient(#5ad8f
 .amy-review-warning{background:#432c1d;border-color:#ad834c;color:#ffeac2}.amy-review-warning button{margin:.25rem .4rem .25rem 0}
 .amy-dim-check{min-height:38px;cursor:pointer}.amy-source-key{font-size:.78rem;margin:.55rem 0;color:var(--muted)}.amy-source-key summary{cursor:pointer}
 @media(max-width:480px){.amy-layout .node{max-width:27%;min-width:48px}.amy-layout .amy-source-badge,.amy-layout .amy-new-badge{font-size:.57rem}.amy-layout .amy-job-nav button{font-size:.75rem}.amy-snapshots{gap:.25rem}}
+</style><style>
+body:not(.amy-layout) #detail .amy-job-nav,body:not(.amy-layout) #detail .amy-posting-line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem}
+body:not(.amy-layout) #detail .amy-job-nav button{min-height:34px;font-size:.85rem}
+body:not(.amy-layout) #detail .amy-source-badge,body:not(.amy-layout) #detail .amy-new-badge{display:inline-flex;background:#afe8f8;color:#17182a;border-radius:4px;padding:.15rem .35rem;font-size:.71rem;font-weight:800}
+body:not(.amy-layout) #detail .amy-fit-pill{color:#f5f2ff;border-color:var(--fit,var(--gold))}
+body:not(.amy-layout) #detail .amy-card-block ul{padding-left:1.25rem;margin:.45rem 0}
+body:not(.amy-layout) #detail .amy-card-block li{margin:.35rem 0}
+body:not(.amy-layout) #detail .amy-card-block .row{margin-top:.4rem}
+body:not(.amy-layout) #detail .amy-followup{display:flex;align-items:center;gap:.4rem}
+body:not(.amy-layout) #detail{overflow-wrap:anywhere}
 </style></head><body>
 <header><div><strong>Job Search Workspaces</strong><nav aria-label="Workspaces"><a href="workspace.html?view=general" id="tab-general">General</a><a href="./">Dad</a><a href="workspace.html?view=personal" id="tab-amy">Amy</a></nav></div></header>
 <main>
@@ -406,7 +416,7 @@ function savedTraining(){
 }
 function applyPrep(j){
  const wrap=section('Application prep'),bar=buttonRow(),body=el('div'),labels={email:'Interest email',resume:'Tailor résumé',company:'Research',interview:'Interview prep'};
- const starter='Subject: Interest in '+j.title+'\n\nHello '+j.company+' hiring team,\n\nI’m interested in the '+j.title+' role. My experience includes designing standards-aligned materials, building assessments, and coordinating work across teams. I’d welcome a chance to share a work sample and learn what this role would own in its first quarter.\n\nThank you,\n[Your name]';
+ const starter=!amy?'Subject: Interest in '+j.title+'\n\nHello '+j.company+' hiring team,\n\nI’m interested in the '+j.title+' role. My relevant experience includes [insert genuine experience matching the posting]. I would welcome an opportunity to discuss the position.\n\nThank you,\n[Your name]':'Subject: Interest in '+j.title+'\n\nHello '+j.company+' hiring team,\n\nI’m interested in the '+j.title+' role. My experience includes designing standards-aligned materials, building assessments, and coordinating work across teams. I’d welcome a chance to share a work sample and learn what this role would own in its first quarter.\n\nThank you,\n[Your name]';
  let panel=j.prep?.lastPanel||'email';
  function remember(k,v){j.prep ||= {};j.prep[k]=v;}
  function textarea(title,content,max=14000){const l=el('label',title),a=el('textarea');a.rows=6;a.maxLength=max;a.value=content||'';l.append(a);return [l,a];}
@@ -453,11 +463,11 @@ function applyPrep(j){
    bv.rows=3;
    bullet.append(readonlyBlock('Use an action, the scope, and a real result. Skip numbers you can’t verify.'),bl,action('Save bullet',()=>persistField('bullet',bv.value)),action('Copy bullet',()=>copyText(bv)));body.append(bullet);
   }else if(k==='company'){
-   body.append(detailResearch(j));
+   if(amy)body.append(detailResearch(j));else{body.append(el('p',j.companyInfo||'Company health has not been verified.','muted'));if(urlOf(j.companyLink))body.append(link('Official company information',j.companyLink,'button'));}
    const [l,a]=textarea('What to verify or ask',j.prep?.research||j.watch||'',3500);
    body.append(l,action('Save research notes',()=>persistField('research',a.value)));
   }else{
-   const [l,a]=textarea('Editable interview questions',j.prep?.interview||'What work would I own in the first quarter?\nHow much of this role is focused work versus direct client or learner contact?\nHow does the team test changes before releasing them?\nCan you tell me when you expect this role to start?',5000);
+   const [l,a]=textarea('Editable interview questions',j.prep?.interview||(!amy?(j.questions||'What would I be responsible for day to day?\nWhat does success look like in the first 90 days?\nWhat hours, training and advancement opportunities are available?'):'What work would I own in the first quarter?\nHow much of this role is focused work versus direct client or learner contact?\nHow does the team test changes before releasing them?\nCan you tell me when you expect this role to start?'),5000);
    body.append(l,action('Save questions',()=>persistField('interview',a.value)),action('Copy questions',()=>copyText(a)));
   }
  }
@@ -559,6 +569,116 @@ const generalCatalog=[
  {title:'Full Time Deli Bakery Management Assistant DLT',company:'Harris Teeter',place:'Williamsburg, VA · Governors Green Center · On-site',pay:'$19–$27.50/hour',url:'https://myhtcareers.referrals.selectminds.com/jobs/full-time-deli-bakery-management-assistant-dlt-229214',tags:'assistant manager grocery retail supermarket management fresh foods deli bakery',mode:'onsite',checkedAt:'2026-12-21',context:'Related grocery-store department leadership, focused on deli and bakery.'},
  {title:'Produce & Floral Lead',company:'The Fresh Market',place:'Williamsburg, VA · On-site',pay:'$15.95–$17.30/hour',url:'https://jobs.thefreshmarket.com/job/williamsburg/produce-and-floral-lead/35614/104300376096',tags:'grocery retail assistant manager produce floral lead',mode:'onsite',checkedAt:'2026-12-21',context:'Related department lead role supporting the manager; not an assistant store manager title.'}
 ];
+// Shared General job detail presentation. These researched records contain only public posting facts.
+const generalRoleFacts={
+ 'full-time-grocery-management-assistant-dlt-229198':{posted:'October 30, 2026',employment:'Full-time',requisition:'2625785',owns:'Assist the Grocery Manager with department operations and supervision of up to 25 associates; may also support health/beauty and general merchandise.',duties:['Help interview, train and assign work to associates.','Support performance reviews and handle customer or team issues.','Maintain grocery department operations and customer service standards.'],requirements:['High school diploma/GED, related experience or equivalent combination; see the posting for accepted alternatives.','Complete department, safety and food-handling training.','Standing, bending, and lifting are part of store work.'],watch:'DLT is a department leadership training role, not the store manager. Confirm training timeline, schedule and pay step.',questions:'How long is DLT training?\nWhich decisions would I own independently?\nWhat does a typical shift and weekend rotation look like?\nWhat determines the starting hourly rate?',skills:['Team coaching and scheduling','Inventory and shrink control','Grocery operations and customer service'],companyInfo:'Harris Teeter is a grocery retailer and part of Kroger. Check official Kroger financial reports for current parent-company performance.',companyLink:'https://ir.kroger.com/'},
+ 'full-time-store-management-williamsburg-and-surrounding-areas-227891':{posted:'October 12, 2026',employment:'Full-time',requisition:'2624130',owns:'Support the Store Manager in operations, profit and expense control and leadership of assigned departments; posting describes stores with up to 250 associates.',duties:['Interview and develop associates.','Coordinate daily staffing and execution across departments.','Support sales, service and expense goals.'],requirements:['High school diploma plus three years of management experience, successful Harris Teeter department management, previous external store/multi-store experience, or a qualifying business degree.','Complete management development training.'],watch:'Training location lists Matthews, North Carolina; Williamsburg and other nearby stores are additional locations. Confirm training travel and final assignment.',questions:'Where does training take place and for how long?\nWhich Williamsburg store would I be assigned to?\nWhat are the expected hours and weekend requirements?',skills:['Store operations','Staff development','Labor, sales and expense management'],companyInfo:'Harris Teeter is a grocery retailer and part of Kroger.',companyLink:'https://ir.kroger.com/'},
+ 'full-time-deli-bakery-management-assistant-dlt-229214':{posted:'October 30, 2026',employment:'Full-time',requisition:'2625801',owns:'Support the Fresh Foods Manager in department operations and leadership of up to 80 associates.',duties:['Train, assign and coordinate fresh food staff.','Assist customer service and sales performance.','Help maintain food safety and merchandising standards.'],requirements:['High school diploma/GED or related experience or training; equivalent combinations considered.','Complete food safety and department manager training.','Hands-on deli/bakery duties may be required.'],watch:'Related supermarket management, specifically fresh foods rather than center-store grocery.',questions:'What proportion of the job is hands-on deli and bakery work?\nWhat training is provided?\nWhat does success in the first 90 days look like?',skills:['Food safety and sanitation','Fresh-food department operations','Supervisory communication'],companyInfo:'Harris Teeter is a grocery retailer and part of Kroger.',companyLink:'https://ir.kroger.com/'},
+ '104300376096':{posted:'December 7, 2026',employment:'Confirm employment type',requisition:'104300376096',owns:'Support the Produce & Floral Department Manager; act as a team lead when the manager is absent.',duties:['Help monitor staffing and productivity.','Assist with stock accuracy, ordering and shrink reduction.','Coach team members and support merchandising.'],requirements:['At least one year of progressive management experience in an accepted industry.','Flexible schedule including evenings, weekends and holidays.','Computer and POS proficiency; ability to meet the physical job requirements.'],watch:'Department lead rather than assistant store manager. Pay is lower than the related Harris Teeter manager postings.',questions:'How often does this role act as the department manager?\nWhat hours are guaranteed?\nIs there a promotion path into department or store management?',skills:['Produce inventory and shrink','Customer service coaching','POS and schedules'],companyInfo:'Specialty supermarket focused on fresh foods. Current financial condition and ownership performance have not been verified.',companyLink:'https://www.thefreshmarket.com/'},
+ '05B9Q':{employment:'Full-time',requisition:'05B9Q',owns:'Assist the brand experience leader with staff, sales-floor performance and store routines.',duties:['Hire and coach associates; set shift goals.','Support payroll targets and floor coverage.','Manage opening, closing, deposits and shipments.'],requirements:['Prior leadership experience, preferably retail.','High school diploma, GED or relevant experience.','Availability during peak hours, evenings, holidays and weekends.'],watch:'Specialty fragrance retail, not grocery. Hourly pay details on the employer posting.',questions:'What are the staffing levels?\nHow is performance measured?\nWhat are the normal schedule and opening/closing rotations?',skills:['Retail team coaching','Merchandising','Cash controls and scheduling'],companyInfo:'Fragrance and personal care specialty retail; review public investor disclosures for financial performance.',companyLink:'https://investors.bbwinc.com/'}
+};
+const generalSevenFacts={employment:'Full-time hours',owns:'Support the Store Leader with day-to-day convenience-store management and team coaching.',duties:['Train and retain store employees.','Support merchandising, marketing and in-stock standards.','Oversee cash and fuel transactions, sanitation and customer service.'],requirements:['Prior supervisory experience.','High school diploma/GED preferred; at least one year of retail management may substitute.','Valid driver’s license and auto liability insurance during employment; occasional lifting up to 50 pounds.'],watch:'Convenience retail, not a full grocery supermarket. Confirm pay, shift schedules, store ownership and advancement path.',questions:'How many employees would I supervise?\nWhat are the usual shifts and expected availability?\nHow soon can assistant leaders move into store leadership?',skills:['Retail supervision','Inventory and merchandising','Cash and sanitation procedures'],companyInfo:'Convenience-store chain. Current company financial health has not been independently verified.',companyLink:'https://corp.7-eleven.com/'};
+for(const [id,address,pay] of [['E_ASL_20129','8776 Pocahontas Trail','$12.75–$18.50/hour'],['E_ASL_17672','7211 Richmond Road','$13.25–$18.75/hour'],['E_ASL_26407','6658 Richmond Road','$13.25–$18.75/hour']]){
+ generalRoleFacts[id]={...generalSevenFacts,requisition:id};
+ generalCatalog.push({title:'Assistant Store Leader (Assistant Manager) – '+address,company:'7-Eleven',place:'Williamsburg, VA · '+address+' · On-site',pay,url:'https://careers.7-eleven.com/assistant-store-leader-assistant-manager/job/'+id,tags:'assistant store manager convenience retail food',mode:'onsite',checkedAt:'2026-12-21',context:'Direct assistant manager title in convenience retail, not a full grocery store.',matchCeiling:1});
+}
+generalCatalog.push({title:'Retail Assistant Manager – Williamsburg Premium Outlets',company:'Bath & Body Works',place:'Williamsburg, VA · 5625 Richmond Road · On-site',pay:'$20.25–$25.43 as listed',url:'https://careers.bathandbodyworks.com/retail-assistant-store-manager-williamsburg-premium-outlets/job/05B9Q',tags:'assistant store manager retail',mode:'onsite',checkedAt:'2026-12-21',context:'Adjacent retail leadership, not grocery.',matchCeiling:1});
+function generalFactsKey(j){try{return new URL(j.url).pathname.replace(/\/$/,'').split('/').pop();}catch{return '';}}
+function generalHydrate(j){
+ const item=generalCatalog.find(x=>generalCanonical(x.url)===generalCanonical(j.url)),facts=generalRoleFacts[generalFactsKey(j)];
+ if(!item||!facts)return false;
+ let changed=false;
+ for(const [k,v] of Object.entries({...facts,pay:item.pay,context:item.context,verifiedAt:item.checkedAt+'T12:00:00Z',sourceKind:'Employer posting'})){
+  if(v!==undefined&&JSON.stringify(j[k])!==JSON.stringify(v)){j[k]=v;changed=true;}
+ }
+ return changed;
+}
+function generalHydrateAll(){if(!amy&&data?.jobs?.map(generalHydrate).some(Boolean))persist();}
+const generalEnriching=new Set();
+function generalText(html){
+ if(typeof html!=='string')return [];
+ const safe=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'').replace(/<\/?(?:p|li|br|h[1-6])\b[^>]*>/gi,'\n').replace(/<[^>]*>/g,'');
+ const text=el('textarea');text.innerHTML=safe;return text.value.split(/\n+/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean).slice(0,16).map(s=>s.slice(0,900));
+}
+function generalPayInTitle(s){const m=String(s).match(/\$\s*\d+(?:\.\d+)?\s*[-–]\s*\$?\s*\d+(?:\.\d+)?\s*\/?\s*(?:hr|hour|hourly)\b/i);return m?m[0]:'';}
+async function generalEnrich(j,factsBox,payNode,dateNode){
+ if(j.verifiedAt&&j.duties?.length||generalEnriching.has(j.id))return;
+ let u;try{u=new URL(j.url);}catch{return;}
+ const sr=u.hostname==='jobs.smartrecruiters.com'&&u.pathname.match(/^\/([a-z0-9_-]+)\/(\d+)(?:-[^/]*)?$/i);
+ const gh=u.hostname.endsWith('greenhouse.io')&&u.pathname.match(/^\/([a-z0-9_-]+)\/jobs\/(\d+)\/?$/i);
+ if(!sr&&!gh)return;
+ generalEnriching.add(j.id);const snapshot=data;
+ try{
+  const d=await generalGet(sr?'https://api.smartrecruiters.com/v1/companies/'+encodeURIComponent(sr[1])+'/postings/'+sr[2]:'https://boards-api.greenhouse.io/v1/boards/'+encodeURIComponent(gh[1])+'/jobs/'+gh[2]+'?pay_transparency=true');
+  if(data!==snapshot||!data.jobs.includes(j))return;
+  if(sr){
+   const sec=d.jobAd?.sections||{};
+   j.duties=generalText(sec.jobDescription?.text);j.requirements=generalText(sec.qualifications?.text);
+   j.companyInfo=generalText(sec.companyDescription?.text).slice(0,2).join(' ');
+   j.employment=d.typeOfEmployment?.label||j.employment||'Not listed';
+   j.posted=d.releasedDate?new Date(d.releasedDate).toLocaleDateString('en-US',{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'})+' (employer listing release)':j.posted;
+   j.requisition=d.refNumber||sr[2];
+   j.benefits=generalText(sec.additionalInformation?.text).slice(0,5);
+  }else{
+   const paragraphs=generalText(d.content);
+   j.duties=paragraphs;j.requisition=String(d.requisition_id||gh[2]);
+   if(d.first_published)j.posted=new Date(d.first_published).toLocaleDateString('en-US',{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'})+' (first published)';
+  }
+  if(!j.pay)j.pay=generalPayInTitle(j.title);
+  j.verifiedAt=new Date().toISOString();j.sourceKind='Live employer feed';persist();
+  if(selected===j.id&&factsBox.isConnected){generalPaintFacts(j,factsBox);payNode.textContent=j.pay||'Pay not published';dateNode.textContent=j.posted||'Date not verified';}
+ }catch{if(factsBox.isConnected)factsBox.append(el('p','Live posting details were unavailable; use the employer link.','muted'));}
+ finally{generalEnriching.delete(j.id);}
+}
+function generalList(block,heading,items,fallback){
+ const s=section(heading);s.open=heading==='Role responsibilities'||heading==='Qualifications';
+ const values=Array.isArray(items)?items.filter(Boolean):[];
+ if(values.length){const ul=el('ul');values.forEach(v=>ul.append(el('li',v)));s.append(ul);}
+ else s.append(el('p',fallback,'muted'));
+ block.append(s);return s;
+}
+function generalPaintFacts(j,box){
+ box.replaceChildren();
+ const summary=el('div',undefined,'amy-card-block');summary.append(el('h3','Role at a glance'),el('p',j.owns||j.context||'Review the employer’s description for the scope of this role.'));
+ if(j.watch)summary.append(el('p','Check before applying: '+j.watch,'muted'));
+ if(j.employment||j.requisition)summary.append(el('p',[j.employment,j.requisition?'Requisition '+j.requisition:''].filter(Boolean).join(' · '),'muted'));
+ box.append(summary);
+ generalList(box,'Role responsibilities',j.duties,'Responsibilities not available from this source; open the employer posting.');
+ generalList(box,'Qualifications',j.requirements,'Requirements not yet verified. Check the official job description.');
+ if(j.benefits?.length)generalList(box,'Benefits / additional information',j.benefits,'Not published.');
+ generalList(box,'Skills & experience to highlight',j.skills,'Use the employer’s actual requirements to choose relevant experience. Only claim skills you have.');
+ const company=section('Company research & health');
+ company.append(el('p',j.companyInfo||'Company background, stock price and financial health have not been independently verified.','muted'));
+ if(urlOf(j.companyLink))company.append(link('Official company information',j.companyLink,'button'));
+ company.append(link('Research official reports and careers','https://www.google.com/search?'+new URLSearchParams({q:j.company+' official annual report careers'}),'button'));
+ box.append(company);
+}
+let generalShown=[];
+function detailGeneral(j){
+ if(generalHydrate(j))persist();
+ const n=$('detail');n.dataset.fit=j.fit;n.replaceChildren();
+ const idx=generalShown.indexOf(j.id),nav=el('div',undefined,'amy-job-nav');
+ const prev=action('‹ Previous',()=>{const p=data.jobs.find(x=>x.id===generalShown[idx-1]);if(p)choose(p);});
+ const next=action('Next ›',()=>{const p=data.jobs.find(x=>x.id===generalShown[idx+1]);if(p)choose(p);});
+ prev.disabled=idx<=0;next.disabled=idx<0||idx>=generalShown.length-1;nav.append(prev,el('small',idx<0?'Selected job':(idx+1)+' of '+generalShown.length),next);n.append(nav);
+ const chips=el('div',undefined,'row amy-detail-chips');chips.append(jobBadge(j),el('span',j.company,'muted'));const fb=freshBadge(j);if(fb)chips.append(fb);n.append(chips,el('h2',j.title),el('span',fits[j.fit]||'Unrated','amy-fit-pill'));
+ const payLine=el('div',undefined,'amy-posting-line'),p=el('span',j.pay||'Pay not published','amy-listed-pay');
+ if(urlOf(j.url))payLine.append(link('Open the posting',j.url,'button primary'));payLine.append(p);n.append(payLine);
+ if(j.place)n.append(el('p',j.place,'amy-arrangement'));
+ const snaps=el('div',undefined,'amy-snapshots'),date=el('strong',j.posted||'Date not verified');
+ for(const [k,v] of [['Posted',date],['Applicants',el('strong',j.applicantCount||'Not publicly verified')]]){const tile=el('div',undefined,'amy-snap');tile.append(el('small',k),v);snaps.append(tile);}n.append(snaps);
+ if(j.verifiedAt||j.checkedAt)n.append(el('p','Last checked: '+String(j.verifiedAt||j.checkedAt).slice(0,10),'muted'));
+ const facts=el('div');generalPaintFacts(j,facts);n.append(facts);
+ const review=section('Review & next step');review.open=true;
+ const fields=el('div',undefined,'formgrid'),[fit,fs]=field('Fit',fits,j.fit),[status,ss]=field('Review status',states,j.status);
+ const target=el('label','Target date'),input=el('input');input.type='date';input.value=j.target||'';target.append(input);fields.append(fit,status,target);review.append(fields);
+ const noteLabel=el('label','Notes / next step'),note=el('textarea');note.rows=3;note.maxLength=3000;note.value=j.notes||'';noteLabel.append(note);review.append(noteLabel);
+ const cmds=buttonRow();cmds.append(action('Save review',()=>{Object.assign(j,{status:ss.value,fit:fs.value,target:input.value,notes:note.value,reviewAt:new Date().toISOString()});persist();draw();report('Review saved in this workspace.');},'primary'));
+ cmds.append(j.status==='archive'?action('Restore from archive',()=>{j.status='unreviewed';persist();draw();}):action('Archive now',()=>{j.status='archive';persist();draw();}));
+ cmds.append(action('I verified the posting is open',()=>{j.checkedAt=new Date().toISOString();persist();draw();report('Your posting check was saved.');}));review.append(cmds);n.append(review);
+ n.append(applyPrep(j),followupDetails(j));generalEnrich(j,facts,p,date);
+}
+
 const generalGH=[['doordashusa','DoorDash'],['instacart','Instacart'],['robinhood','Robinhood'],['newsweek','Newsweek'],['submittable','Submittable'],['6sense','6sense']];
 const generalSR=[['DominoS',"Domino’s"],['NationalVision1','National Vision'],['Eataly','Eataly'],['VuoriInc','Vuori']];
 let generalBusy=false;
@@ -584,7 +704,7 @@ function generalMatch(j,p){
   if(allMatches===words.length){max=Math.max(max,titleMatches===words.length?3:titleMatches>=Math.max(1,words.length-1)?2:1);}
   else if(words.length>=3 && titleMatches>=2 && allMatches>=words.length-1)max=Math.max(max,1);
  }
- return max;
+ return Math.min(max,j.matchCeiling||3);
 }
 const generalCanonical=s=>{try{const u=new URL(s);return u.origin+u.pathname.replace(/\/$/,'')+(u.searchParams.has('gh_jid')?'?gh_jid='+u.searchParams.get('gh_jid'):'');}catch{return '';}};
 function generalAccept(rows,p,old,now=new Date()){
@@ -626,7 +746,7 @@ async function runGeneralSearch(){
   if(snapshot!==data||profile!==which)return;
   matched+=rows.filter(j=>generalMatch(j,p)>0).length;
   const found=generalAccept(rows,p,data.jobs);
-  if(found.length){data.jobs.unshift(...found);added+=found.length;persist();view='rings';mapView='rings';$('filter').value='';if(!selected||!data.jobs.some(j=>j.id===selected))selected=found[0].id;draw();}
+  if(found.length){data.jobs.unshift(...found);added+=found.length;generalHydrateAll();persist();view='rings';mapView='rings';$('filter').value='';if(!selected||!data.jobs.some(j=>j.id===selected))selected=found[0].id;draw();}
  }
  try{
   // Cached listings include their real last check; expire rather than present indefinitely.
@@ -798,7 +918,7 @@ function start(){
  $('storage-note').textContent=amy?'Saved jobs and notes stay encrypted in this browser. Anyone who unlocks this same browser can use the workspace; they do not sync elsewhere.':'Jobs and preferences stay in this browser. Anyone using the same browser profile can open these local workspaces.';
  $('keywords').value=data.prefs.keywords;$('location').value=data.prefs.location;$('setup').value=data.prefs.setup;
  selected='';view='rings';$('filter').value='';$('add-form').reset();$('add-form').hidden=true;
- $('add-toggle').setAttribute('aria-expanded','false');report('');if(!amy){buildLinks();$('prefs').querySelector('button[type=submit]').textContent='Find jobs';$('search-hint').textContent='Find jobs adds matching postings directly to your rings from available public employer feeds and recently checked listings. Ring color shows search relevance, not personal qualifications. Use the links for broader searches. Cards and preferences stay in this browser.';}draw();if(amy)paintQuick();
+ $('add-toggle').setAttribute('aria-expanded','false');report('');if(!amy){generalHydrateAll();buildLinks();$('prefs').querySelector('button[type=submit]').textContent='Find jobs';$('search-hint').textContent='Find jobs adds matching postings directly to your rings from available public employer feeds and recently checked listings. Ring color shows search relevance, not personal qualifications. Use the links for broader searches. Cards and preferences stay in this browser.';}draw();if(amy)paintQuick();
 }
 function choose(j,fromList=false){selected=j.id;draw();if(fromList&&matchMedia('(max-width: 750px)').matches)$('detail').scrollIntoView({block:'start',behavior:'instant'});}
 function card(j,focusMobile=false){
@@ -843,7 +963,7 @@ function draw(){
   rows=rows.filter(j=>(!src||src===sourceFor(j))&&(!pick||(pick==='remote'?mode(j)==='remote':['hybrid','onsite'].includes(mode(j)))));
   rows.sort((a,b)=>Number(mode(b)==='remote')-Number(mode(a)==='remote'));
  }
- if(amy)amyShown=rows.map(j=>j.id);
+ if(amy)amyShown=rows.map(j=>j.id);else generalShown=rows.map(j=>j.id);
  const map=view==='rings'||view==='web';
  $('map-label').textContent={rings:amy?'Job map overview':'Classic rings',web:amy?'Job map overview':'Idea web',list:'Job cards',planner:amy?'School-year planner':'Fiscal planner',active:'Act on this',archive:'Archive'}[view];
  if(amy){const inWeb=map||view==='list';$('amy-open-map').setAttribute('aria-pressed',String(inWeb));$('personal-filter').hidden=!inWeb;$('amy-map-hint').hidden=!map;}
@@ -883,7 +1003,7 @@ function draw(){
  }
  const j=data.jobs.find(x=>x.id===selected);
  if(!j){const d=$('detail');d.removeAttribute('data-fit');d.replaceChildren(el('h2','Job details'),el('p','Select a job to review it.','muted'));return;}
- if(amy){const n=$('detail');if(n.dataset.selected!==j.id)n.scrollTop=0;n.dataset.selected=j.id;detailAmy(j);}else detail(j);
+ if(amy){const n=$('detail');if(n.dataset.selected!==j.id)n.scrollTop=0;n.dataset.selected=j.id;detailAmy(j);}else detailGeneral(j);
 }
 function field(name,options,current){
  const l=el('label',name), select=el('select');
