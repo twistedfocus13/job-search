@@ -87,6 +87,12 @@ body:not(.amy-layout) #detail .amy-card-block li{margin:.35rem 0}
 body:not(.amy-layout) #detail .amy-card-block .row{margin-top:.4rem}
 body:not(.amy-layout) #detail .amy-followup{display:flex;align-items:center;gap:.4rem}
 body:not(.amy-layout) #detail{overflow-wrap:anywhere}
+.shift-widget{margin:.85rem 0;border-color:#6e6ea5;background:linear-gradient(135deg,#263051,#211d40)}
+.shift-widget>summary{cursor:pointer;padding:.15rem;display:flex;gap:.45rem .7rem;align-items:baseline;flex-wrap:wrap}
+.shift-widget>summary strong{color:#ffe69b;font-size:1.1rem}.shift-widget>summary span{font-size:.83rem;color:var(--muted)}
+.shift-inner{margin-top:.6rem}.shift-inner p{margin:.45rem 0}.shift-form{display:flex;align-items:end;gap:.55rem;flex-wrap:wrap}.shift-form label{flex:1 1 220px;min-width:0}
+.shift-skills{display:flex;flex-wrap:wrap;gap:.35rem;margin:.65rem 0}.shift-skill{display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .48rem;background:#262143;border:1px solid var(--line);border-radius:.5rem;font-size:.82rem;color:var(--text);cursor:pointer}.shift-skill:has(input:checked){border-color:#75d5c8;background:#21413f}.shift-skill input{width:1rem;height:1rem;min-height:0;margin:0;accent-color:#6ad6ca}
+.shift-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.6rem}.shift-path{display:flex;flex-direction:column;gap:.23rem;background:#211d40;border:1px solid #59568a;border-radius:.75rem;padding:.7rem}.shift-title{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center}.shift-title strong{color:#e7e8ff;line-height:1.2}.shift-badge{font-size:.7rem;border-radius:99px;padding:.13rem .4rem;color:#ddf9f4;background:#295b53}.shift-path p{font-size:.86rem;margin:.2rem 0}.shift-path small{font-size:.76rem}.shift-search{margin-top:auto;background:#3e406b;border-color:#777cb1;font-size:.82rem;min-height:40px}.shift-search:hover{background:#4a5481}
 </style></head><body>
 <header><div><strong>Job Search Workspaces</strong><nav aria-label="Workspaces"><a href="workspace.html?view=general" id="tab-general">General</a><a href="./">Dad</a><a href="workspace.html?view=personal" id="tab-amy">Amy</a></nav></div></header>
 <main>
@@ -107,6 +113,15 @@ body:not(.amy-layout) #detail{overflow-wrap:anywhere}
 <label>Posting link (HTTPS)<input name="url" type="url" placeholder="https://" required></label><label>Location / work setup<input name="place" maxlength="100"></label>
 <label>Pay (as listed)<input name="pay" maxlength="100"></label><label>Fit<select name="fit"><option value="unrated">Unrated</option><option value="best">Best fit</option><option value="good">Good fit</option><option value="stretch">Stretch</option></select></label>
 </div><button class="primary">Save job</button></form><p id="announce" class="status footer-note" role="status"></p></section>
+<details class="panel shift-widget" id="career-shift" hidden>
+<summary><strong>🧭 Career shift explorer</strong><span>Find other careers that use the skills you already have</span></summary>
+<div class="shift-inner">
+<p class="muted">Start with your current job, then select the skills you actually use. These are suggested career paths, not job offers or guarantees of eligibility.</p>
+<div class="shift-form"><label>Current or previous job<input id="shift-role" maxlength="150" placeholder="e.g. Assistant Store Manager (Grocery)"></label><button id="shift-suggest" type="button">Suggest paths</button></div>
+<div id="shift-skills" class="shift-skills" aria-label="Transferable skills"></div>
+<div id="shift-results" class="shift-results" aria-live="polite"></div>
+<p class="muted footer-note">Search keeps your location and work setup; saved job cards are retained. Sources: <a href="https://www.onetonline.org/link/details/41-1011.00" target="_blank" rel="noopener noreferrer">O*NET retail supervision</a> · <a href="https://www.bls.gov/ooh/business-and-financial/purchasing-managers-buyers-and-purchasing-agents.htm" target="_blank" rel="noopener noreferrer">BLS purchasing</a> · <a href="https://www.bls.gov/ooh/business-and-financial/logisticians.htm" target="_blank" rel="noopener noreferrer">BLS logistics</a>. Check each employer's qualifications.</p>
+</div></details>
 <div class="row" aria-label="Job views"><button type="button" data-view="rings" aria-pressed="true">Classic rings</button><button type="button" data-view="web" aria-pressed="false">Idea web</button><button type="button" data-view="list" aria-pressed="false">List</button><button type="button" data-view="planner" aria-pressed="false">Fiscal planner</button><button type="button" data-view="active" aria-pressed="false">Act on this</button><button type="button" data-view="archive" aria-pressed="false">Archive</button></div>
 <div class="main-grid"><section class="panel" aria-labelledby="map-label"><div class="row"><h2 id="map-label">Job map</h2><label>Show<select id="filter"><option value="">All active jobs</option><option value="unreviewed">Unreviewed</option><option value="interested">Interested</option><option value="act">Act on this</option></select></label></div>
 <div class="row" id="personal-filter" hidden><label>Work setup<select id="private-mode"><option value="">Remote first</option><option value="remote">U.S. remote</option><option value="local">Local hybrid / in-person</option></select></label></div><div class="row legend" id="legend"><span data-fit="best">Best fit</span><span data-fit="good">Good fit</span><span data-fit="stretch">Stretch</span><span data-fit="unrated">Unrated</span></div><div id="results"></div></section>
@@ -556,6 +571,69 @@ function detailAmy(j){
  const post=section('Posting details');if(urlOf(j.url))post.append(link('Requirements and full posting',urlOf(j.url)));if(j.portfolio)post.append(el('p',j.portfolio));n.append(post);
 }
 
+/* General workspace career explorer: local, rule-based suggestions, never an application. */
+const shiftSkills=[
+ ['inventory','Inventory, ordering & stock'],['people','Leading teams & scheduling'],['numbers','Reports, sales & budgets'],['vendors','Suppliers & purchasing'],['quality','Safety, audits & compliance'],['training','Training & onboarding'],['systems','Technology & process improvement'],['service','Customer service & problem solving'],['education','Creating lessons or learning materials'],['writing','Writing & documentation'],['planning','Project planning & coordination']
+];
+const shiftPaths=[
+ {name:'Instructional design / learning development',terms:'Instructional Designer OR Learning Experience Developer',skills:['education','training','writing'],why:'Designing materials, explaining complex concepts and evaluating learning are the basis of instructional design.',gap:'Build a digital learning portfolio; check authoring tool and adult-learning requirements.',tier:'Adjacent shift'},
+ {name:'Project coordination',terms:'Project Coordinator OR Program Coordinator',skills:['planning','people','writing'],why:'Organizing work, tracking milestones and documenting decisions are useful across industries.',gap:'Learn project tracking tools and document examples of delivering work on time.',tier:'Adjacent shift'},
+ {name:'Technical documentation',terms:'Technical Writer OR Documentation Specialist',skills:['writing','systems','education'],why:'Clear instructions, explaining processes and understanding workflows support documentation roles.',gap:'Create a writing sample and learn the target industry’s terminology.',tier:'Stretch'},
+ {name:'Inventory control / replenishment',terms:'Inventory Control Specialist OR Replenishment Coordinator',skills:['inventory','numbers','systems'],why:'Stock counts, forecasting demand, controlling waste and preventing shortages translate directly.',gap:'Learn inventory software, Excel reporting and cycle-count methods.',tier:'Closest shift'},
+ {name:'Procurement / buyer',terms:'Purchasing Coordinator OR Buyer OR Procurement Specialist',skills:['vendors','inventory','numbers'],why:'Ordering, cost awareness, supplier relationships and stock availability support purchasing work.',gap:'Build experience with purchase orders, supplier evaluation and procurement systems.',tier:'Closest shift'},
+ {name:'Warehouse / distribution operations',terms:'Warehouse Supervisor OR Distribution Supervisor OR Logistics Coordinator',skills:['inventory','people','quality'],why:'Managing flow, staffing, accuracy and safe daily operations transfers to distribution.',gap:'Learn warehouse management systems and receiving/shipping workflows.',tier:'Closest shift'},
+ {name:'Operations / workforce coordination',terms:'Operations Coordinator OR Workforce Coordinator',skills:['people','numbers','systems'],why:'Scheduling, balancing workload, measuring performance and fixing bottlenecks translate across industries.',gap:'Practice Excel dashboards and documenting process improvements.',tier:'Adjacent shift'},
+ {name:'Quality assurance / compliance',terms:'Quality Assurance Coordinator OR Compliance Coordinator',skills:['quality','numbers','inventory'],why:'Food safety, inspections, documentation and loss prevention support quality-control work.',gap:'Check industry-specific regulations and certification requirements.',tier:'Adjacent shift'},
+ {name:'Training & onboarding',terms:'Training Coordinator OR Learning and Development Coordinator',skills:['training','people','service'],why:'Coaching employees and explaining procedures translate to staff development.',gap:'Create an example onboarding guide or training module; check delivery expectations.',tier:'Adjacent shift'},
+ {name:'Retail technology / systems support',terms:'Retail Systems Specialist OR Business Systems Coordinator',skills:['systems','inventory','service'],why:'Firsthand knowledge of registers, ordering tools and store workflows helps identify system problems.',gap:'Learn ticketing, basic troubleshooting and data reporting; some roles involve customer support.',tier:'Stretch'},
+ {name:'Operations reporting / analysis',terms:'Operations Analyst OR Inventory Analyst',skills:['numbers','systems','inventory'],why:'Tracking sales, shrink, staffing and inventory builds a foundation for operational analysis.',gap:'Strengthen Excel, SQL and dashboards; analyst roles may require a degree or portfolio.',tier:'Stretch'},
+ {name:'Customer experience operations',terms:'Customer Experience Coordinator OR Service Operations Coordinator',skills:['service','people','systems'],why:'Handling escalations and improving service processes transfers to service teams.',gap:'Check customer-facing expectations, CRM tools and escalation duties.',tier:'Adjacent shift'}
+];
+function shiftDefaults(role){
+ const s=role.toLowerCase();
+ if(/grocery|supermarket|retail|store manager|department manager/.test(s))return ['inventory','people','numbers','vendors','quality','training','systems','service'];
+ if(/warehouse|distribution|logistics|shipping|inventory/.test(s))return ['inventory','people','quality','systems'];
+ if(/teach|trainer|instruction|education/.test(s))return ['education','training','writing','planning','numbers','systems'];
+ if(/buy|procure|purchas|supply chain/.test(s))return ['vendors','inventory','numbers'];
+ if(/customer|service|hospitality|restaurant/.test(s))return ['service','people','training','quality'];
+ if(/analyst|data|account|finance|software|engineer/.test(s))return ['numbers','systems','writing'];
+ if(/manager|supervisor|lead|coordinator|administrator/.test(s))return ['people','numbers','systems','planning'];
+ return [];
+}
+function shiftRank(skills){
+ return shiftPaths.map((p,i)=>({...p,score:p.skills.filter(s=>skills.includes(s)).length,i})).filter(p=>p.score>=Math.min(2,skills.length)).filter(p=>p.score>0).sort((a,b)=>b.score-a.score||a.i-b.i);
+}
+function paintCareerShift(reset=false){
+ const widget=$('career-shift');widget.hidden=amy;if(amy||!data)return;
+ const role=$('shift-role'),chips=$('shift-skills'),out=$('shift-results');
+ if(reset){widget.open=false;const saved=data.careerShift;role.value=saved?.role||data.prefs.keywords||'';data.careerShift=saved?.role? saved : {role:role.value,skills:shiftDefaults(role.value)};}
+ const model=data.careerShift;
+ const drawSkills=()=>{
+  chips.replaceChildren(...shiftSkills.map(([id,label])=>{
+   const l=el('label',undefined,'shift-skill'),c=el('input');c.type='checkbox';c.checked=model.skills.includes(id);
+   c.onchange=()=>{model.skills=shiftSkills.map(x=>x[0]).filter(x=>x===id?c.checked:model.skills.includes(x));persist();render();};
+   l.append(c,el('span',label));return l;
+  }));
+ };
+ const render=()=>{
+  out.replaceChildren();const ranked=shiftRank(model.skills);
+  if(!ranked.length){out.append(el('p','Choose the skills you actually use to discover transferable paths.','muted'));return;}
+  for(const p of ranked.slice(0,5)){
+   const c=el('article',undefined,'shift-path'),row=el('div',undefined,'shift-title');
+   row.append(el('strong',p.name),el('span',p.tier,'shift-badge'));c.append(row,el('p',p.why),el('p','Next step: '+p.gap,'muted'));
+   const matched=p.skills.filter(s=>model.skills.includes(s)).map(s=>shiftSkills.find(x=>x[0]===s)[1]);c.append(el('small','Transferable skills: '+matched.join(' · '),'muted'));
+   c.append(action('Find jobs in this path',()=>{
+    if(amy||generalBusy)return;
+    $('keywords').value=p.terms; $('prefs').requestSubmit();
+    $('announce').scrollIntoView({block:'nearest'});
+   },'shift-search'));out.append(c);
+  }
+ };
+ $('shift-suggest').onclick=()=>{model.role=role.value.trim();model.skills=shiftDefaults(model.role);persist();drawSkills();render();};
+ role.onchange=()=>{model.role=role.value.trim();model.skills=shiftDefaults(model.role);persist();drawSkills();render();};
+ drawSkills();render();
+}
+
 function readGeneral(id){
  if(!profiles.some(p=>p.id===id))id=profiles[0].id;
  profile=id;safeStore(root+'general:active',JSON.stringify(id));
@@ -918,7 +996,7 @@ function start(){
  $('storage-note').textContent=amy?'Saved jobs and notes stay encrypted in this browser. Anyone who unlocks this same browser can use the workspace; they do not sync elsewhere.':'Jobs and preferences stay in this browser. Anyone using the same browser profile can open these local workspaces.';
  $('keywords').value=data.prefs.keywords;$('location').value=data.prefs.location;$('setup').value=data.prefs.setup;
  selected='';view='rings';$('filter').value='';$('add-form').reset();$('add-form').hidden=true;
- $('add-toggle').setAttribute('aria-expanded','false');report('');if(!amy){generalHydrateAll();buildLinks();$('prefs').querySelector('button[type=submit]').textContent='Find jobs';$('search-hint').textContent='Find jobs adds matching postings directly to your rings from available public employer feeds and recently checked listings. Ring color shows search relevance, not personal qualifications. Use the links for broader searches. Cards and preferences stay in this browser.';}draw();if(amy)paintQuick();
+ $('add-toggle').setAttribute('aria-expanded','false');report('');if(!amy){generalHydrateAll();buildLinks();$('prefs').querySelector('button[type=submit]').textContent='Find jobs';$('search-hint').textContent='Find jobs adds matching postings directly to your rings from available public employer feeds and recently checked listings. Ring color shows search relevance, not personal qualifications. Use the links for broader searches. Cards and preferences stay in this browser.';}paintCareerShift(true);draw();if(amy)paintQuick();
 }
 function choose(j,fromList=false){selected=j.id;draw();if(fromList&&matchMedia('(max-width: 750px)').matches)$('detail').scrollIntoView({block:'start',behavior:'instant'});}
 function card(j,focusMobile=false){
