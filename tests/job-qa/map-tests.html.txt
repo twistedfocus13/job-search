@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Dense job map regression</title><style>body{font:14px system-ui}iframe{position:absolute;left:0;top:0;opacity:.02;pointer-events:none;border:0}pre{white-space:pre-wrap}</style><pre id="out">Starting</pre><script type="module">
+if(location.hostname!=='127.0.0.1')throw Error('local only');
+const out=document.querySelector('#out'),results=[],sleep=ms=>new Promise(r=>setTimeout(r,ms)),f=document.createElement('iframe');f.width=1008;f.height=512;document.body.append(f);const w=()=>f.contentWindow,d=()=>f.contentDocument,q=s=>d().querySelector(s),all=s=>[...d().querySelectorAll(s)],until=async(fn,ms=15000)=>{const e=Date.now()+ms;while(Date.now()<e){const r=fn();if(r)return r;await sleep(50)}throw Error('timeout '+String(fn).slice(0,90))};
+f.src='workspace-large.html?view=personal&qa=map';await new Promise(r=>f.onload=r);await sleep(200);if(q('#workspace').hidden){await until(()=>q('#password')&&!q('#unlock button').disabled);q('#password').value='qa-fixture-only-2026';q('#unlock').dispatchEvent(new(w().Event)('submit',{bubbles:true,cancelable:true}));}await until(()=>q('.canvas .node'));
+for(const mode of ['rings','web'])for(const [width,height] of [[320,568],[390,844],[624,780],[1008,512],[1513,768],[1920,1080]]){
+ f.width=width;f.height=height;await sleep(140);q('[data-view="'+mode+'"]').click();await sleep(100);
+ // Existing layout may remember manual drag positions; reset it to check generated defaults.
+ const reset=all('button').find(b=>b.textContent==='Reset map layout');if(mode==='web'&&reset)reset.click();
+ const prev=()=>all('.map-pagination button')[0],next=()=>all('.map-pagination button')[1];while(prev()&&!prev().disabled){prev().click();await sleep(30)}
+ const list=all('#results .cards button').length,ids=new Set(),overlaps=[],blocked=[];let pages=0;
+ do{pages++;let nodes=all('.canvas .node');const core=q('.canvas .core');const rects=[...nodes,core].filter(Boolean).map(e=>({e,r:e.getBoundingClientRect()}));for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){let a=rects[i],b=rects[j];if(a.r.right>b.r.left+1&&b.r.right>a.r.left+1&&a.r.bottom>b.r.top+1&&b.r.bottom>a.r.top+1)overlaps.push([a.e.dataset.mapJob||'core',b.e.dataset.mapJob||'core'])}
+ for(const n of nodes){ids.add(n.dataset.mapJob||n.title);const r=n.getBoundingClientRect(),hit=d().elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(hit&&!n.contains(hit)&&r.y>=0&&r.bottom<=height)blocked.push(n.dataset.mapJob)}
+ if(!next()||next().disabled)break;next().click();await sleep(30);
+ }while(pages<100);
+ results.push({mode,width,height,list,unique:ids.size,pages,overlaps:overlaps.slice(0,5),blocked:blocked.slice(0,5),pass:overlaps.length===0&&blocked.length===0&&ids.size===list&&d().documentElement.scrollWidth<=width+3});out.textContent=JSON.stringify(results,null,2)
+}
+out.dataset.complete='true';f.remove()
+</script>

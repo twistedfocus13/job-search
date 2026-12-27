@@ -954,7 +954,7 @@ window.__dadPay = new Map();
 window.__intelCatalog = {jobs:{},certifications:{}};
 window.__dadAdd = cards => { const k=o=>[o.company,o.title].map(x=>String(x||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()).join("|"); const seen=new Set(base.map(k)); let n=0; for(const c of cards) {if(seen.has(k(c)))continue; seen.add(k(c));base.push({...c,seq:base.length+1});n++;}return n; };
 const local = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch { return {}; } };
-const keep = L => { try { localStorage.setItem(LS, JSON.stringify(L)); } catch {} };
+const keep = L => { try { localStorage.setItem(LS, JSON.stringify(L)); return true; } catch { return false; } };
 function family(title) {
   const t = String(title || '').toLowerCase();
   const pmo = /\b(e?pmo|portfolio|program management office|project management office|transformation office)\b/.test(t);
@@ -976,14 +976,15 @@ window.fetch = async (url, opt = {}) => {
   let b = {}; try { b = JSON.parse(opt.body || '{}'); } catch {}
   const L = local(), cur = L[b.id] || {};
   if (url === '/api/job-search/save' && base.some(o => o.id === b.id)) {
+    if (b.sharedField) return json({error:'Posting facts are read-only on this dashboard. Review fields are editable.',profile:'Dad'},409);
     const fields = Array.isArray(b.reviewFields) && b.reviewFields.length ? b.reviewFields : Object.keys(b);
     for (const k of fields) if (KEEP.has(k) && k in b) cur[k] = b[k];
     if(fields.some(k=>KEEP.has(k)&&k!=='isNew'))cur.reviewUpdatedAt=Date.now();
-    L[b.id] = cur; keep(L);
+    L[b.id] = cur; if(!keep(L))return json({error:'Browser storage unavailable; review not saved. Try again after freeing space.',profile:'Dad'},507);
     return json({ok: true, profile: 'Dad', opening: merged().find(o => o.id === b.id)});
   }
   if (url === '/api/job-search/delete' && base.some(o => o.id === b.id)) {
-    cur.profileHidden = !b.restore; L[b.id] = cur; keep(L);
+    cur.profileHidden = !b.restore; L[b.id] = cur; if(!keep(L))return json({error:'Browser storage unavailable; visibility not saved.',profile:'Dad'},507);
     return json({ok: true, profile: 'Dad'});
   }
   return json({error: 'This part only works on the home dashboard.'});
@@ -1994,12 +1995,17 @@ async function load() {
 }
 
 const saveTimer = new Map();
+const saveMessages=new Map();
+const saveMessageKey=(profile,id)=>profile+'|'+id;
+function showSaveState(profile,id,kind,text){
+ saveMessages.set(saveMessageKey(profile,id),{kind,text});
+ if(who===profile && sel===id){const m=$('#saveMsg');if(m){m.className='js-saved'+(kind?' '+kind:'');m.textContent=text;}}
+}
 const sharedJobFields=['title','company','url','location','salary'];
 async function save(o, quiet=false, field=null, profile=who) {
   const shared=sharedJobFields.includes(field);
   const payload={...o, profile, reviewFields:field?(shared?[]:[field]):undefined, sharedField:shared?field:null};
-  const msg = $('#saveMsg');
-  if (msg && !quiet) { msg.className = 'js-saved'; msg.textContent = 'Saving…'; }
+  if (!quiet) showSaveState(profile,o.id,'','Saving…');
   try {
     const r = await fetch('/api/job-search/save', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
     const j = await r.json();
@@ -2010,13 +2016,11 @@ async function save(o, quiet=false, field=null, profile=who) {
     if(!current)D.openings.push(j.opening);
     else if(field){current[field]=j.opening[field];current.by=j.opening.by;current.reviewUpdatedAt=j.opening.reviewUpdatedAt;}
     else Object.assign(current,j.opening);
-    const m = $('#saveMsg');
-    if (m) { m.className = 'js-saved ok'; m.textContent = '✅ Saved ' + new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); }
+    showSaveState(profile,o.id,'ok','✅ Saved '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
     return j.opening;
   } catch (e) {
     if(who!==profile)return;
-    const m = $('#saveMsg');
-    if (m) { m.className = 'js-saved err'; m.textContent = '⚠️ Not saved: ' + e.message; }
+    showSaveState(profile,o.id,'err','⚠️ Not saved: '+e.message);
   }
 }
 function pendingKey(id,field){return who+'|'+id+'|'+field;}
@@ -2834,6 +2838,7 @@ function drawCard() {
   if(o) el.dataset.dadDetailFit=fit;
   else delete el.dataset.dadDetailFit;
   const cardId=o?String(o.id):'';
+  const saveState=saveMessages.get(saveMessageKey(who,cardId));
   if(el.dataset.displayedJob!==cardId){el.scrollTop=0;el.dataset.displayedJob=cardId;}
   if (!o) { el.innerHTML = '<div class="js-empty">Select a job in the web to open its card.</div>'; return; }
   const list = shown(), at = list.findIndex(x => x.id === o.id);
@@ -2863,15 +2868,15 @@ function drawCard() {
       <div class="js-glance" id="glance">${glanceHTML(o)}</div>
     </section>
     ${miss.length ? `<div class="js-missing">Missing: ${miss.join(', ')}. <button class="js-btn small" id="editBtn">✏️ Edit</button></div>` : `<button class="js-btn small" id="editBtn">✏️ Edit details</button>`}
-    <div id="editBox" hidden class="js-sec"><p class="js-sub">Posting details below are shared. Reviews, notes, contacts, and follow-ups are saved to this profile only.</p>
-      <div class="js-row"><input type="text" class="grow" data-k="title" value="${esc(o.title)}" placeholder="Role title"></div>
-      <div class="js-row" style="margin-top:6px"><input type="text" class="grow" data-k="company" value="${esc(o.company)}" placeholder="Company"></div>
-      <div class="js-row" style="margin-top:6px"><input type="url" class="grow" data-k="url" value="${esc(o.url)}" placeholder="Posting link (https://...)"></div>
-      <div class="js-row" style="margin-top:6px"><input type="text" class="grow" data-k="location" value="${esc(o.location)}" placeholder="Location / remote / hybrid">
-        <input type="text" data-k="salary" value="${esc(o.salary)}" placeholder="Salary" style="width:130px">
+    <div id="editBox" hidden class="js-sec"><p class="js-sub">Posting details below are read-only on the GitHub dashboard. You can edit the job family, reviews, notes, contacts, and follow-ups in this browser.</p>
+      <div class="js-row"><input type="text" class="grow" data-k="title" readonly aria-readonly="true" value="${esc(o.title)}" placeholder="Role title"></div>
+      <div class="js-row" style="margin-top:6px"><input type="text" class="grow" data-k="company" readonly aria-readonly="true" value="${esc(o.company)}" placeholder="Company"></div>
+      <div class="js-row" style="margin-top:6px"><input type="url" class="grow" data-k="url" readonly aria-readonly="true" value="${esc(o.url)}" placeholder="Posting link (https://...)"></div>
+      <div class="js-row" style="margin-top:6px"><input type="text" class="grow" data-k="location" readonly aria-readonly="true" value="${esc(o.location)}" placeholder="Location / remote / hybrid">
+        <input type="text" data-k="salary" readonly aria-readonly="true" value="${esc(o.salary)}" placeholder="Salary" style="width:130px">
         <select data-k="family">${Object.entries(FAM).map(([k, v]) => `<option value="${k}"${o.family === k ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></div>
     </div>
-    <div class="js-saved" id="saveMsg">${o.updated ? 'Last saved ' + esc(o.updated) + (o.by ? ' by ' + esc(o.by) : '') : ''}</div>
+    <div class="js-saved${saveState?' '+saveState.kind:''}" id="saveMsg">${saveState?esc(saveState.text):o.updated ? 'Last saved ' + esc(o.updated) + (o.by ? ' by ' + esc(o.by) : '') : ''}</div>
     ${disclosure(o,'fit','🎯 Fit')}<div class="js-row">${Object.entries(FITS).map(([k, t]) => `<button class="js-btn small${o.fit === k ? ' on' : ''}" data-fit="${k}">${t}</button>`).join('')}</div>
       <div class="js-row" style="margin-top:6px"><input type="text" class="grow" data-k="fitNote" value="${esc(o.fitNote)}" placeholder="Why this fit? (optional)"></div></details>
     ${disclosure(o,'related','🧵 Related companies')}${relatedCompanyHTML(o)}</details>
@@ -3354,14 +3359,14 @@ document.addEventListener('keydown', e => {
   if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(g.dataset.op); }
 });
 document.addEventListener('input', e => {
-  const k = e.target.dataset && e.target.dataset.k, o = byId(sel); if (!k || !o) return;
+  const k = e.target.dataset && e.target.dataset.k, o = byId(sel); if (!k || !o || e.target.readOnly || e.target.disabled) return;
   o[k] = e.target.value;
   if (k === 'family') { drawWeb(); save(o,false,k); return; }
   saveSoon(o,k);
 });
 document.addEventListener('change', e => {   // title/company/url edits: redraw the web once she leaves the box
   const k = e.target.dataset && e.target.dataset.k, o = byId(sel);
-  if (o && ['title', 'company'].includes(k)) { const key=pendingKey(o.id,k); clearTimeout(saveTimer.get(key)?.timer); saveTimer.delete(key); save(o,false,k).then(() => { drawWeb(); drawCard(); }); }
+  if (o && !e.target.readOnly && ['title', 'company'].includes(k)) { const key=pendingKey(o.id,k); clearTimeout(saveTimer.get(key)?.timer); saveTimer.delete(key); save(o,false,k).then(() => { drawWeb(); drawCard(); }); }
 });
 
 function openAdd() {
